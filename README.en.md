@@ -14,15 +14,9 @@ A Codex project for making editable outfits in Blender. Register an avatar once,
 2. Open the directory containing `AGENTS.md` and `atelier.mjs` as a project in Codex.
 3. Start a session and send **“Open the outfit studio.”** Click the local link. Use the same project to resume later.
 
-Enter your character's name and choose a model under **素体一覧**. The bundled female base (女性用素体) is selected first. Choose **サンプルを開く** to try the mannequin instead.
-
-- Select **素体を追加**, give the file a display name, then press **追加して選択** to reuse this model for future characters in this project. Files saved here are private to the project and excluded from both release ZIPs.
-- Choose **今回だけ使う** to use a file for just this character.
-- The × button removes a personal model from the list. Source files, imported copies and existing characters stay intact.
+Then go to step 1 of [How it works](#how-it-works). You can start with the bundled body or with your own. To look around first, choose **サンプルを開く** and try the mannequin.
 
 No plugin, global skill installation, npm dependencies or separate API key are required. The starter checks the default Windows and macOS Blender locations and the system path. You can also set `BLENDER` to the application's executable before launching.
-
-The bundled base has controls 01 to 27. Other models supply their own. [Registration with a model added to the list](showcase/studio-kit.png)
 
 ## How it works
 
@@ -30,9 +24,37 @@ The pictures show the sample mannequin and dress. The studio itself is in Japane
 
 ### 1. Register a character
 
-Type a name and pick the body to dress.
+Use the bundled body or your own. Only this step differs. From step 2 on, both work the same way.
 
-![Registration. 1 type a name, 2 pick a body, 3 press the register button](showcase/guide/1-register.en.webp)
+| | A. Bundled body | B. Your own body |
+| --- | --- | --- |
+| Good for | Trying it right away | Dressing a character you already have |
+| You need | Nothing | One model file |
+| Body shape | 27 sliders | The model's shape keys become sliders. Without any, ask for changes with drawings or text |
+| Pose check | Uses the bones inside | Uses the model's bones, which need certain names. Without bones, stand-in bones are used |
+| Sharing an outfit with the body in it | Include the body's MIT notice | Follow the terms of your model |
+
+#### A. Use the bundled body
+
+This is a female body below the neck. It is selected from the start, so just type a name and register.
+
+![Registering with the bundled body. 1 type a name, 2 pick the female base, 3 press the register button](showcase/guide/1a-bundled.en.webp)
+
+#### B. Use your own body
+
+Prepare the one character to dress as a single `.blend`, `.glb`, `.fbx` or `.gltf` file.
+
+- It may have a head and hair, or start below the neck. With a head, collars and shoulders are also checked against the hair.
+- Embed the textures in the file if the model uses any.
+- Use `.blend` to keep shape sliders. Shape keys and the corrections linked to them are read.
+- If the model has bones, the pose check needs certain bone names such as `upperArm.L` and stops without them. They are listed under [骨と動き](bodies/README.md#骨と動き). The stand-in bones for a model without any sit at the joints of the bundled body, so they are off on a different build.
+
+Press **素体を追加** (add a body) on the registration screen.
+
+![Registering your own body. 1 name it for the list, 2 choose a model file, 3 add and select it](showcase/guide/1b-own.en.webp)
+
+- The body stays in the list for other characters. The × button only takes it off the list. Your file and registered characters and outfits stay. Added bodies are private to the project and excluded from both release ZIPs.
+- To use a file once without adding it to the list, choose **今回だけ使う** instead.
 
 ### 2. Set the body shape
 

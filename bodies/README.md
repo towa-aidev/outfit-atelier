@@ -45,7 +45,7 @@ node atelier.mjs register --name "楓" --base "長身タイプ"
 
 同梱の女性用素体には、指まで動く骨と重み、姿勢を確かめるためのアクションが入っています。普段は休止位置（腕を水平に広げた試着の姿勢）で保存されていて、体型の調整や採寸は骨のない素体と同じように使えます。動かし方は [作業ガイド](../skills/outfit-atelier/references/run.md) の「骨の入った素体」にあります。
 
-自分の素体に骨を入れる場合は、`upperArm.L`、`lowerArm.L`、`upperLeg.L`、`lowerLeg.L`（右は `.R`）、`spine`、`chest` の名前があると、`bend` がその骨を使います。
+自分の素体に骨を入れる場合は、`upperArm.L`、`lowerArm.L`、`upperLeg.L`、`lowerLeg.L`（右は `.R`）、`spine`、`chest` の名前があると、`bend` がその骨を使います。骨があってもこの名前がないと、`bend` は足りない名前を示して止まります。
 
 ## 入れ替えるとき
 

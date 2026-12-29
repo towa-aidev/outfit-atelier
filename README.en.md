@@ -1,12 +1,12 @@
 # Outfit Atelier
 
-[日本語](README.md) · [Try the demo](#try-the-demo) · [License](#license)
+[日本語](README.md) · [How it works](#how-it-works) · [Try the demo](#try-the-demo) · [License](#license)
 
 A Codex project for making editable outfits in Blender. Register an avatar once, save body variants and keep the fitting history of each garment. The local studio has a Japanese interface. Codex can take your instructions in English.
 
 **One female body, below the neck, is included.** It has 27 shape sliders and bones down to the fingers. You can also register a model of your own, or try the studio with a mannequin and a dress that are made on the spot.
 
-[![A mannequin in a teal pleated dress](showcase/demo.webp)](#try-the-demo)
+![The steps: register, set the shape, describe the outfit, Codex sews it, look and keep it](showcase/guide/flow.en.webp)
 
 ## Open the studio
 
@@ -22,15 +22,47 @@ Enter your character's name and choose a model under **素体一覧**. The bundl
 
 No plugin, global skill installation, npm dependencies or separate API key are required. The starter checks the default Windows and macOS Blender locations and the system path. You can also set `BLENDER` to the application's executable before launching.
 
-[![The first screen: choose the bundled female base, or try the sample mannequin](showcase/studio-start.png)](showcase/studio-start.png)
-
 The bundled base has controls 01 to 27. Other models supply their own. [Registration with a model added to the list](showcase/studio-kit.png)
+
+## How it works
+
+The pictures show the sample mannequin and dress. The studio itself is in Japanese, so each picture explains the buttons in English. Click a picture to enlarge it.
+
+### 1. Register a character
+
+Type a name and pick the body to dress.
+
+![Registration. 1 type a name, 2 pick a body, 3 press the register button](showcase/guide/1-register.en.webp)
+
+### 2. Set the body shape
+
+Drag a slider and the 3D view follows at once. Save the shape you like as a new version. The original stays.
+
+![Body screen. 1 drag the sliders, 2 save the adjusted version](showcase/guide/2-body.en.webp)
+
+![The mannequin changes shape as the shoulder, waist and hip sliders move](showcase/guide/body-live.webp)
+
+### 3. Describe the outfit
+
+Choose text or pictures and say what you want: length, colors, trims.
+
+![New outfit screen. 1 choose text or pictures, 2 describe the outfit, 3 create the request](showcase/guide/3-describe.en.webp)
+
+### 4. Hand it to Codex
+
+Copy the request into a Codex chat opened in this folder. Codex then measures, models, fits and photographs the outfit.
+
+![Request screen. 1 copy the request text, 2 paste it into Codex and send it, 3 progress appears in the studio](showcase/guide/4-codex.en.webp)
+
+### 5. Look and keep
+
+See the result from every side, then keep it or ask for changes. Save the files here and open them in Blender.
+
+![Review screen. 1 switch between the views, 2 keep it or ask for changes, 3 save the files](showcase/guide/5-review.en.webp)
 
 ## Try the demo
 
 Choose **サンプルを開く** to generate a mannequin and a teal pleated dress. Move a slider, save the adjusted version, then choose **この体型を使う** to activate it. When editing a garment you can fit it to the original body version or select a different one.
-
-[![Body sliders and 3D preview](showcase/studio-body.png)](showcase/studio-body.png)
 
 | Screen | Task |
 | --- | --- |
@@ -91,7 +123,9 @@ Run `python tests/release.py` to check the contents and licensing of both ZIP va
 The studio code, Blender scripts, tests, skill instructions, documentation, UI assets and [demo image](showcase/demo.webp) are available under the [MIT License](LICENSE). You may use, change, share and sell them. Keep the copyright and permission notices with copies or substantial portions. They come without any warranty.
 
 - The bundled female body is also under the MIT License. It started from a model generated with Tripo on a paid plan; its faces, sliders and bones were then made in Blender and with scripts. Its first shape and skin picture are AI-generated.
-- The outfits and pictures you make, models, textures and drawings you add, and your private project data are outside this grant. The terms of the underlying materials apply to them.
+- **Outfits you make with Outfit Atelier are yours to use freely, commercially too. No credit is needed.** Terms of reference pictures, and of bodies or materials you add yourself, still apply.
+- When you share the dressed version (`wear.blend`) with the bundled body in it, include the notice in `bodies/female/LICENSE.txt`.
+- Models, textures and drawings you add and your private project data are outside this license.
 - Exported standalone HTML contains the viewer's code and the full MIT license, along with the model's geometry and deformation data. Check the model's redistribution terms before sharing it.
 - See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for work used as a reference and for software you install separately.
 - Blender is a trademark of the Blender Foundation. Outfit Atelier is not a Blender Foundation product and is neither affiliated with nor endorsed by it. Blender itself is not included. Review [Blender's license](https://www.blender.org/about/license/) if distributing a combined work.

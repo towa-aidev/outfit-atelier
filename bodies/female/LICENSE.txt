@@ -1,0 +1,29 @@
+女性用素体 V22（BaseBody_female.blend） / Female base body V22
+
+有料の Pro プランで使った Tripo の生成モデルをもとに、面・体型のスライダー・骨・重みを Blender とスクリプトで作った、首から下の素体です。
+もとの形と肌の絵は AI で生成した物です。無保証です。
+A body below the neck. Its first shape and skin picture were generated with Tripo on a paid Pro plan; the faces, shape
+sliders, bones and weights were then made in Blender and with scripts. Provided without any warranty.
+
+MIT License
+
+Copyright (c) 2026 兎羽
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

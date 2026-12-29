@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>体型の調整 · Outfit Atelier</title>
+<link rel="icon" href="@@ICON@@">
+<style>@@CSS@@</style>
+</head>
+<body class="portable">
+<header class="top"><div class="wrap">
+  <div class="wordmark"><img alt="" src="@@ICON@@" width="38" height="38">Outfit Atelier</div>
+  <div class="tools">
+    <a id="offline" href="?download=1" download="Body-preview.html" title="元のHTMLを保存。変更した値は「設定を保存」で別に保存できます。" hidden>オフライン版</a>
+    <button id="load" class="plain" type="button">設定を開く</button>
+    <input type="file" id="settings" accept=".txt" hidden>
+    <button id="save" class="primary" type="button">設定を保存</button>
+  </div>
+</div></header>
+<main class="wrap layout">
+  <section class="viewport" aria-label="3Dプレビュー">
+    <div class="stage">
+      <div class="scene-title"><strong id="name"></strong><span id="version"></span></div>
+      <div class="regions"><button type="button" data-region="full" aria-pressed="true">全身</button><button type="button" data-region="upper" aria-pressed="false">上半身</button></div>
+      <button type="button" data-compare aria-pressed="false" disabled>変更前を見る</button>
+      <canvas id="mesh" tabindex="0" aria-label="3D表示。ドラッグで回転、ピンチで拡大縮小、Shiftとドラッグで移動します"></canvas>
+      <div id="loading" role="status"><span class="spinner"></span><p>体型データを読み込んでいます…</p></div>
+      <div class="cameras">
+        <button type="button" data-camera="0">正面</button><button type="button" data-camera="-45">斜め</button>
+        <button type="button" data-camera="-90">側面</button><button type="button" data-camera="180">背面</button>
+        <button type="button" data-camera="reset">リセット</button>
+      </div>
+    </div>
+    <div class="references" hidden></div>
+    <div class="legend">ドラッグで回転　ピンチ・ホイールでズーム　Shift＋ドラッグで移動</div>
+  </section>
+  <section class="panel inspector">
+    <div class="row split"><h1>体型の調整</h1><span id="state" class="connection" role="status">準備中</span></div>
+    <form id="shape" autocomplete="off"></form>
+    <div class="row split bottom">
+      <span id="pending"></span>
+      <button id="show-license" type="button" class="quiet" aria-haspopup="dialog" aria-label="プレビューのライセンスを表示">MIT License</button>
+      <button id="reset" type="button" class="quiet">すべて元に戻す</button>
+    </div>
+    <p class="footnote">設定ファイルは衣装制作室の「設定を開く」で使えます。</p>
+  </section>
+</main>
+<dialog id="license" aria-labelledby="license-title">
+  <div class="dialog-head">
+    <h2 id="license-title">プレビューのライセンス</h2>
+    <button type="button" class="quiet" id="close-license" aria-label="閉じる">×</button>
+  </div>
+  <div class="dialog-body">
+    <p>MITライセンスは、このビューアー（Outfit Atelier）のコードに適用されます。モデルの形状や変形データは対象外です。渡すときは、元のモデルの利用条件を確認してください。</p>
+    <pre lang="en" id="license-text">@@LICENSE@@</pre>
+  </div>
+</dialog>
+<div id="message" role="status" hidden></div>
+<script id="meta" type="application/json">@@META@@</script>
+<script id="shape-data" type="application/octet-stream">@@PAYLOAD@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>

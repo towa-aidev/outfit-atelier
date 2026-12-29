@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="atelier" content="SESSION_TOKEN">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<title>Outfit Atelier · 衣装制作室</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button data-go="home" class="wordmark" aria-label="Outfit Atelier ホーム"><img alt="" src="/mark.svg" width="40" height="40"><span>Outfit Atelier</span></button>
+  <div class="tools">
+    <span id="connection" role="status" class="connection">接続中</span>
+    <button data-go="example" class="quiet" id="example">制作事例</button>
+    <button data-go="help" class="quiet" id="help">使い方</button>
+  </div>
+</div></header>
+<div class="wrap">
+  <nav id="menu" aria-label="ワークフロー"></nav>
+  <main id="app"><p>制作室を開いています…</p></main>
+  <footer><span>Outfit Atelier</span><span>制作データは、このプロジェクト内の atelier-data に保存されます。</span><a href="/LICENSE" target="_blank" rel="noopener">MIT License</a></footer>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="message" role="status" aria-live="polite" hidden></div>
+<div id="busy" hidden><section role="status"><span class="spinner"></span><b></b><small>画面はそのままでお待ちください</small></section></div>
+</body>
+</html>

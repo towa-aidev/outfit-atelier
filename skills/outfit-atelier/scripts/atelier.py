@@ -284,8 +284,21 @@ def measure_file(objects, path):
     print(f"Measured {len(p)} vertices and {len(f)} faces in world mm: {path}")
 
 
+FACE_FAULTS = ('ngons', 'loose_vertices', 'loose_edges', 'crowded_edges', 'degenerate_triangles')
+
+
+def keep_faces(ob, reason):
+    """Record why the faces of a piece stay as they are, e.g. an existing garment that is not remade."""
+    if not str(reason).strip():
+        raise ValueError("Give a short reason.")
+    ob['faces_note'] = str(reason).strip()
+
+
 def topology_report(objects, against=None):
-    """Face make-up per garment, and how far a lighter version lies from its source surface."""
+    """Face make-up per garment, and how far a lighter version lies from its source surface.
+
+    'fix' lists faults that a finished garment must not have, 'where_mm' the first places of each.
+    With a reason recorded by keep_faces they are listed under 'look' instead."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     parts, geometry = {}, {}
@@ -302,16 +315,29 @@ def topology_report(objects, against=None):
             mesh.edges.foreach_get('vertices', ends)
             faces = np.bincount(used, minlength=len(mesh.edges))
             valence = np.bincount(ends, minlength=len(mesh.vertices))
+            corner = np.empty(len(mesh.loops), np.int32)
+            mesh.loops.foreach_get('vertex_index', corner)
+            first = np.empty(len(mesh.polygons), np.int32)
+            mesh.polygons.foreach_get('loop_start', first)
+            pa, pb, pc = p[f].transpose(1, 0, 2)
+            thin = np.linalg.norm(np.cross(pb-pa, pc-pa), axis=1) < 1e-9        # the same limit as in evaluated
+            middle = p[ends.reshape(-1, 2)].mean(axis=1)
+            spots = dict(ngons=[p[corner[a:a+n]].mean(0) for a, n in zip(first[sides>4][:8], sides[sides>4])],
+                         loose_vertices=p[valence==0][:8], loose_edges=middle[faces==0][:8],
+                         crowded_edges=middle[faces>2][:8], degenerate_triangles=p[f[thin]][:8].mean(axis=1))
             row = dict(triangles=info['triangles'], quads=int((sides==4).sum()),
                        triangle_faces=int((sides==3).sum()), ngons=int((sides>4).sum()),
                        loose_vertices=int((valence==0).sum()), loose_edges=int((faces==0).sum()),
                        open_edges=int((faces==1).sum()), crowded_edges=int((faces>2).sum()),
-                       busy_poles=int((valence>5).sum()),
+                       degenerate_triangles=int(thin.sum()), busy_poles=int((valence>5).sum()),
                        split_vertices=int(len(p)-len(np.unique(p.round(3), axis=0))),
                        materials=len(mesh.materials))
             if o.type=='MESH' and o.vertex_groups:
                 amounts = [sum(g.weight>1e-6 for g in v.groups) for v in o.data.vertices]
                 row.update(most_bones=max(amounts), unweighted_vertices=amounts.count(0))
+            faults, note = [k for k in FACE_FAULTS if row[k]], str(o.get('faces_note', '')).strip()
+            row.update(fix=[] if note else faults, look=faults if note else [], note=note,
+                       where_mm={k: np.asarray(spots[k]).round(1).tolist() for k in faults})
         finally:
             ev.to_mesh_clear()
         parts[o.name] = row
@@ -321,6 +347,7 @@ def topology_report(objects, against=None):
     order = sorted(parts, key=lambda k: -parts[k]['triangles'])
     result = dict(triangles=sum(x['triangles'] for x in parts.values()), objects=len(parts),
                   materials=len({m for o in objects for m in o.data.materials if m}),
+                  to_fix=sum(bool(x['fix']) for x in parts.values()), to_look=sum(bool(x['look']) for x in parts.values()),
                   parts={k: parts[k] for k in order})
     if against is None:
         return result

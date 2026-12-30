@@ -259,7 +259,7 @@ export function addBody(ch,base,source,scan,label,changes) {
 }
 const required = kind => kind==='body' ?
   ['body.blend','front.png','left.png','back.png','right.png'] :
-  ['wear.blend','outfit.blend','front.png','left.png','back.png','right.png','fit.json','relief.json','layers.json']
+  ['wear.blend','outfit.blend','front.png','left.png','back.png','right.png','fit.json','relief.json','topology.json','layers.json']
 // Requests with pictures also show the result beside them, or say why that is not possible.
 export const needs = job => [...required(job.kind),...(job.drawings||(job.kind!=='body'&&job.refs?.length)?['compare.json']:[])]
 const reliefWords={undecided:'凹凸の絵も「なし」の記録もない',bump_only:'Blenderの計算だけで絵がない',missing:'画像を読めない',flat:'凹凸の絵が平ら',
@@ -274,6 +274,20 @@ export function checkRelief(report){
     +bad.slice(0,12).map(([name,x])=>`${name}：${x.fix.map(f=>reliefWords[f]||f).join('・')}`).join('、')+(bad.length>12?' ほか':'')
     +'。決まりと直し方は skills/outfit-atelier/references/tailoring.md の「凹凸の絵」にあります。')
   return {pictures:report.pictures,smooth:report.smooth,look:parts.filter(([,x])=>x.look.length).map(([name])=>name)}
+}
+const faceWords={ngons:'5角以上の面',loose_vertices:'面のない点',loose_edges:'面のない辺',crowded_edges:'3枚以上の面が付く辺',
+  degenerate_triangles:'つぶれた面'}
+// Faults in the faces stop a request, unless the maker recorded why a piece stays as it is.
+export function checkTopology(report){
+  const parts=Object.entries(report?.parts||{})
+  expect(parts.length&&report.objects===parts.length&&Number.isSafeInteger(report.triangles)
+    &&parts.every(([,x])=>Array.isArray(x?.fix)&&Array.isArray(x.look)),'面の作りの検査結果を topology.json に登録してください。')
+  const bad=parts.filter(([,x])=>x.fix.length)
+  const place=x=>{const p=x.where_mm?.[x.fix[0]]?.[0];return Array.isArray(p)?`、最初の位置 ${p.join(', ')} mm`:''}
+  expect(!bad.length,`面の作りを確認してください（${bad.length}部品）。`
+    +bad.slice(0,12).map(([name,x])=>`${name}：${x.fix.map(f=>`${faceWords[f]||f} ${x[f]}`).join('・')}${place(x)}`).join('／')+(bad.length>12?' ほか':'')
+    +'。直し方と、理由を記録してそのまま残す方法は skills/outfit-atelier/references/retopology.md の「確かめる」にあります。')
+  return {triangles:report.triangles,look:parts.filter(([,x])=>x.look.length).map(([name])=>name)}
 }
 function small(directory,name){
   const f=path.join(directory,name)
@@ -358,7 +372,8 @@ function publish(job){
     try {json=read(f)}catch{throw new Problem('relief.json を読み込めません。')}
     relief=checkRelief(json)
   }
-  let layers=null,sheet=null
+  let layers=null,sheet=null,faces=null
+  if(job.kind!=='body')faces=checkTopology(small(directory,'topology.json'))
   if(job.kind!=='body')layers=checkLayers(small(directory,'layers.json'))
   if(names.includes('compare.json')){
     sheet=checkCompare(small(directory,'compare.json'))
@@ -382,6 +397,7 @@ function publish(job){
     result.visual=Object.keys(report.visual_only||{})
   }
   if(relief)result.surface=relief
+  if(faces)result.faces=faces
   if(layers)result.overlap=layers
   if(sheet){
     result.compare={reason:sheet.reason,parts:sheet.parts.map(part=>{

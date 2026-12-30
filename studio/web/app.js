@@ -437,12 +437,13 @@ function jobView(){
   }
   const review=j.status==='review'
   return title+`<div class="two"><div class="pinned">${figureSet(result,old)}
-  <div class="downloads">${download(result.body,'調整したボディ')+download(result.wear,'着用版')+download(result.outfit,'衣装単体')+download(result.fit,'試着レポート')+download(result.relief,'凹凸の絵の記録')+download(result.layers,'服どうしの重なりの記録')}</div>
+  <div class="downloads">${download(result.body,'調整したボディ')+download(result.wear,'着用版')+download(result.outfit,'衣装単体')+download(result.fit,'試着レポート')+download(result.relief,'凹凸の絵の記録')+(result.faces?.look.length?download(result.topology,'面の作りの記録'):'')+download(result.layers,'服どうしの重なりの記録')}</div>
   </div><div class="stack"><section class="panel">
    <h2>${review?'仕上がりを確認':'制作結果'}</h2>
    <p class="lines">${esc(j.noteFromAgent)}</p>
    ${result.fit?note(`交差した三角形の組数　<b>${result.contacts}</b>${result.visual.length?'　画像での確認が必要な部品 '+result.visual.length+' 点':''}`,result.contacts>0||result.visual.length>0):''}
    ${result.surface?note(`凹凸の絵　<b>${result.surface.pictures}</b> 素材　なしと記録 ${result.surface.smooth} 素材${result.surface.look.length?'　画像での確認が必要な素材 '+result.surface.look.length+' 点':''}`,result.surface.look.length>0):''}
+   ${result.faces?.look.length?note(`面の作り　理由を記録してそのまま残した部品 <b>${result.faces.look.length}</b> 点`,true):''}
    ${result.overlap?note(`服どうしの重なり　確認が必要な組 <b>${result.overlap.look}</b>　つなぎ目と記録 ${result.overlap.joined} 組`,result.overlap.look>0):''}
    ${result.compare?.reason?note((j.drawings?'下絵':'設定画')+'との見比べなし　'+esc(result.compare.reason),true):''}
    ${result.compare?.parts.length?`<div class="sheet-compare"><h3>${j.drawings?'下絵':'設定画'}との見比べ</h3><p class="sub">上が${j.drawings?'依頼時の下絵':'設定画'}、中が仕上がり、下が重ねた輪郭です。</p>${comparisonPhotos(j)}</div>`:''}

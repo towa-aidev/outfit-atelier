@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import bpy
 from mathutils import Matrix
-from atelier import (mm, SURFACES, open_model, record, inventory, select_parts, visible_avatar, measure_file,
+from atelier import (mm, SURFACES, evaluated, open_model, record, inventory, select_parts, visible_avatar, measure_file,
                      fit_report, topology_report, relief_report, layers_report, append_group, group, fresh, save_draft, signature, image_info)
 
 
@@ -47,12 +47,16 @@ def command_line():
     p.add_argument('file', type=Path)
     p.add_argument('--report', type=Path, required=True)
     p.add_argument('--garment-group', help='Omit it for a garment-only file')
+    p = cmd.add_parser('standalone', help='Write only the clothing of a dressed file, also when the body has bones')
+    p.add_argument('file', type=Path)
+    p.add_argument('--garment-group', default='Outfit')
+    p.add_argument('--out', type=Path, required=True)
     p = cmd.add_parser('layers', help='Which garment pieces cross each other')
     p.add_argument('file', type=Path)
     p.add_argument('--report', type=Path, required=True)
     p.add_argument('--garment-group', help='Omit it for a garment-only file')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
-    if args.command in ('topology', 'relief', 'layers'):
+    if args.command in ('topology', 'relief', 'layers', 'standalone'):
         args.frame = None
     if args.command == 'topology':
         if args.against and not (args.against_group or args.garment_group):
@@ -150,7 +154,8 @@ def publish(args, scene, body):
     if any(o.type!='MESH' or o.modifiers or o.parent or o.library or o.constraints or
            o.animation_data or not o.visible_get() or o.hide_render for o in selected):
         raise ValueError("Static exporter requires visible, independent, local plain meshes. "
-                         "Keep rigs and modifiers in the master and export a separate evaluated copy.")
+                         "Keep rigs and modifiers in the master and export a separate evaluated copy. "
+                         "For outfit.blend from a body with bones, use the standalone command.")
     extra = [o.name for o in scene.objects if o not in selected and o.type not in {'CAMERA','LIGHT'}]
     if extra or len(bpy.data.scenes) != 1:
         raise ValueError(f"Start from a clean single-scene draft. Unselected objects: {extra[:10]}")
@@ -262,10 +267,78 @@ def publish(args, scene, body):
     print(f"Reloaded {len(outputs)} files. Source contact pairs: {source['contacts']}")
 
 
+def leans_on(ob):
+    """What a garment refers to, by object name: its parent, and the targets of modifiers and constraints."""
+    found = {ob.parent.name: 'parent'} if ob.parent else {}
+    for holder in [*ob.modifiers, *ob.constraints]:
+        for prop in holder.bl_rna.properties:
+            target = getattr(holder, prop.identifier, None) if prop.type == 'POINTER' else None
+            if isinstance(target, bpy.types.Object):
+                found.setdefault(target.name, holder.name)
+    return found
+
+
+def standalone(args):
+    """Write the garment collection alone and compare it with the dressed file. The body may have bones and shape keys."""
+    if args.file.suffix.lower() != '.blend' or args.out.suffix.lower() != '.blend':
+        raise ValueError("Use the dressed .blend and a new .blend for the clothing.")
+    out = fresh(args.out)
+    scene = open_model(args.file)
+
+    def facts():
+        items = list(group(args.garment_group).all_objects)
+        wear = [o for o in items if o.type in SURFACES]
+        if not wear:
+            raise ValueError("No clothing in this collection.")
+        return dict(names={o.name for o in items}, points={o.name: evaluated(o)[0] for o in wear},
+                    data={o.name: signature(o) for o in wear}, relief=relief_count(wear),
+                    materials={o.name: [m.name if m else None for m in o.data.materials] for o in wear})
+    before = facts()
+    links = {o.name: leans_on(o) for o in group(args.garment_group).all_objects}
+    units, frame = (scene.unit_settings.system, scene.unit_settings.scale_length), scene.frame_current
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    alone = bpy.context.scene
+    alone.name = args.garment_group
+    alone.unit_settings.system, alone.unit_settings.scale_length = units
+    append_group(args.file, args.garment_group)
+    # Bones that move the clothing come along. Anything else, such as the body itself, must not.
+    extra = [o for o in bpy.data.objects if o.name not in before['names']]
+    bones = [o for o in extra if o.type in ('ARMATURE', 'EMPTY')]
+    shapes = {b.custom_shape for o in bones if o.type == 'ARMATURE' for b in o.pose.bones if b.custom_shape}
+    wrong = [o.name for o in extra if o not in bones and o not in shapes]
+    if wrong:
+        who = [f'{name} ({how}) -> {target}' for name, row in links.items() for target, how in row.items() if target in wrong]
+        raise ValueError(f"The clothing still refers to {wrong}, which would go into the file with it. "
+                         f"Apply or remove these links in a copy of the dressed file first: {who or 'drivers or node inputs'}")
+    for o in bones:
+        alone.collection.objects.link(o)
+    alone.frame_set(frame)
+    save_draft(out, portable=True)
+    try:
+        open_model(out, embedded_only=True)
+        after, problems = facts(), []
+        for key in ('names', 'data', 'relief', 'materials'):
+            if after[key] != before[key]:
+                problems.append(key)
+        if not problems and max(abs(after['points'][n]-p).max() for n, p in before['points'].items()) > .01:
+            problems.append('placement or shape')
+        lost = [i['name'] for i in image_info() if i['missing'] or (i['source'] == 'FILE' and not i['packed'])]
+        if problems or lost:
+            raise RuntimeError(f"The clothing changed on the way: {problems}. Missing or external images: {lost}")
+    except Exception:
+        out.unlink()
+        raise
+    print(f"Clothing only: {len(after['names'])} objects, same place and shape as worn. "
+          f"Bones that came along: {[o.name for o in bpy.data.objects if o.type == 'ARMATURE']}. {out}")
+
+
 def main():
     args = command_line()
     if args.command=='export' and args.file.suffix.lower()!='.blend':
         raise ValueError("Export from a clean .blend draft.")
+    if args.command=='standalone':
+        standalone(args)
+        return
     s = open_model(args.file)
     if args.frame is not None:
         s.frame_set(args.frame)
@@ -287,6 +360,10 @@ def main():
         print(f"{result['triangles']} triangles in {result['objects']} objects, {result['materials']} materials")
         for name, row in list(result['parts'].items())[:12]:
             print(f"{row['triangles']:8d}  {name}")
+        print(f"To fix: {result['to_fix']}. Kept with a reason: {result['to_look']}")
+        for name, row in result['parts'].items():
+            for key in row['fix']:
+                print(f"{name}: {key} {row[key]} at mm {row['where_mm'][key][:3]}")
         if source:
             drift = result['drift_mm']
             print(f"Source: {result['source_triangles']} triangles. Drift p95/max mm: "

@@ -2,6 +2,8 @@
 
     bend.py wear.blend --body-group Avatar --garment-group Outfit --out-dir NEW --soft "Skirt tier 1" --piece Pearl
 
+The test starts from the body as the file shows it. A body standing on heels (rig.py --heel) stays on them, and every
+turn below is added to that pose. --from-rest goes back to the rest position first.
 Bones: the armature the body already uses, or --joints joints.json, or the built-in JOINTS below
 (those of the bundled female body, 812 mm to the base of the neck).
 joints.json holds world mm: {"hips": {"parent": null, "head": [0,6,556], "tail": [0,-3,606]}, ...}. Names ending in .L are
@@ -11,7 +13,6 @@ soft spreads the weights for skirts and other hanging cloth, piece keeps buckles
 This is a test of shape and weights. There is no cloth movement, and the final weights belong to the app's own rig."""
 import argparse
 import json
-import math
 from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
@@ -25,7 +26,7 @@ from atelier import (SURFACES, add_group, evaluated, fit_report, fresh, group, m
                      select_parts, visible_avatar)
 from compare import pixels, write
 from lookbook import prepare_scene
-from rig import fit_all
+from rig import fit_all, turn, turned_bones
 
 JOINTS = {
     'hips': (None, (0, 6, 556), (0, -3, 606)), 'spine': ('hips', (0, -3, 606), (0, -8, 660)),
@@ -97,6 +98,8 @@ def options():
     p.add_argument('--body-group', action='append', default=[])
     p.add_argument('--visible-avatar', action='store_true')
     p.add_argument('--joints', type=Path)
+    p.add_argument('--from-rest', action='store_true',
+                   help='Start from the rest position of the bones, not from the pose the file shows')
     p.add_argument('--soft', action='append', default=[], metavar='OBJECT')
     p.add_argument('--piece', action='append', default=[], metavar='OBJECT')
     p.add_argument('--poses', nargs='+', choices=list(POSES), default=list(POSES))
@@ -286,12 +289,23 @@ def pose(rig, turns):
         if name.endswith('.L') and other not in given:
             todo.append((other, axis, angle if axis == 'X' else -angle))
     for name, axis, angle in todo:
-        b = rig.pose.bones.get(name)
-        if b is None:
-            continue
-        at = Matrix.Translation(b.head)
-        b.matrix = at @ Matrix.Rotation(math.radians(angle), 4, axis) @ at.inverted() @ b.matrix
-        bpy.context.view_layer.update()
+        if name in rig.pose.bones:
+            turn(rig, name, axis, angle)
+
+
+def settle(rig):
+    """Make the shown pose the rest position of the loaded copy, so that every test pose starts from it."""
+    if rig.library or rig.data.library:
+        raise ValueError('Make the linked bones local in a copy first.')
+    rig.hide_set(False)
+    rig.hide_viewport = False
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='POSE')
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for b in rig.data.bones:
+        if 'made' in b:         # the joints of the flat stance no longer apply
+            del b['made']
 
 
 def sunk(points, tree, skip=()):
@@ -328,9 +342,12 @@ def main():
     own = next((m.object for o in sources for m in o.modifiers if m.type == 'ARMATURE' and m.object), None)
     if own and args.joints:
         raise ValueError('The body already has bones. Leave out --joints.')
-    if own:
+    stance = turned_bones(own) if own and not args.from_rest else {}
+    if own and not stance:
         own.data.pose_position = 'REST'
         bpy.context.view_layer.update()
+    if stance:
+        print('Starting from the pose in the file. Degrees from rest:', stance)
     body_coll, wear_coll = add_group('Bend Body'), add_group('Bend Outfit')
     follow = {o.name: 'soft' if o.name in args.soft else 'piece' if o.name in args.piece else str(o.get('follow', 'body'))
               for o in clothing}
@@ -340,11 +357,13 @@ def main():
     wear = {o.name: flat_copy(o, wear_coll) for o in clothing}
     if own:
         rig, solved = own, True
-        rig.data.pose_position = 'POSE'
         kept, action = any('made' in b for b in rig.data.bones), None
+        if stance:
+            settle(rig)
+        rig.data.pose_position = 'POSE'
         if kept and rig.animation_data:
             # Keep the handles and the poses on the time line of the kit's own rig for --save.
-            action = rig.animation_data.action
+            action = rig.animation_data.action or bpy.data.actions.get(rig.get('put_away_action', ''))
             rig.animation_data.action = None
             for b in rig.pose.bones:
                 for c in b.constraints:
@@ -433,6 +452,7 @@ def main():
         write(out/'bend.png', np.hstack(pictures))
     pose(rig, [])
     record(out/'bend.json', dict(bones='body armature' if own else str(args.joints or 'built-in joints'), automatic_weights=solved,
+        start='pose in the file' if stance else 'rest position' if own else 'mesh as it is', turned_at_start=stance,
         follow=follow, columns=list(report), poses=report,
         note='Shape and weight test in fixed poses. No cloth movement. Final weights belong to the target rig.'))
     if args.save:

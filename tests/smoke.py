@@ -66,7 +66,10 @@ def main():
     require((seen["pictures"], seen["smooth"], seen["to_fix"]) == (1, 1, 0), "Relief of the swatches")
     print("Sewing, comparing with a sheet, finding crossings and bending a plain figure...", flush=True)
     run(Path(__file__).resolve().with_name("tailoring.py"))
+    print("Standing on heels, bending from there, and taking the clothing from a body with bones...", flush=True)
+    run(Path(__file__).resolve().with_name("stance.py"))
     if args.body:
+        run("rig", str(args.body.resolve()), "--heel", "32", "--platform", "24", "--out", "heels.blend")
         print("Making every garment shape on the given body...", flush=True)
         run(Path(__file__).resolve().with_name("garments.py"), str(args.body.resolve()), str(root / "shapes.blend"))
         run("outfit", "relief", "shapes.blend", "--garment-group", "Outfit", "--report", "shapes-relief.json")
@@ -94,6 +97,7 @@ def main():
     run("outfit", "topology", src, *outfit, "--against", src, "--report", "same.json")
     same = read("same.json")
     require(same["triangles"] == same["source_triangles"] == n and same["objects"] == 12, "Face count")
+    require(same["to_fix"] == same["to_look"] == 0, "Faulty faces in the sample")
     require(all(not p["ngons"] and not p["loose_vertices"] and not p["crowded_edges"]
                 for p in same["parts"].values()), "Unexpected sample faces")
     require(max(same["drift_mm"][k]["max"] for k in ("added", "lost")) < .01, "Drift from itself")

@@ -88,13 +88,21 @@ Invoke-OutfitTool outfit topology ./low.blend --garment-group Outfit --against .
 | 項目 | 読み方 |
 | --- | --- |
 | `triangles` | 合計と部品ごとの数。上位の部品から見直す |
-| `ngons` `loose_vertices` `crowded_edges` | 0にする。`crowded_edges` は3枚以上の面が付く辺 |
+| `ngons` `loose_vertices` `loose_edges` `crowded_edges` `degenerate_triangles` | 0にする。順に、5角以上の面、面のない点、面のない辺、3枚以上の面が付く辺、つぶれた面 |
+| `fix` `where_mm` | 上の5つのうち残っている物と、最初の数か所の位置（mm） |
 | `open_edges` | 裾や片面の布では残る。閉じるはずの縁だけ直す |
 | `split_vertices` | 同じ位置で離れている点。縫い目の割れか、意図した重なりかを見る |
 | `busy_poles` | 6本以上の辺が集まる点。関節と縫い目にないかを見る |
 | `quads` `triangle_faces` | 布は四角面が大半になる。三角形が大半なら、間引いただけで流れができていない |
 | `drift_mm.added` | 新しい面が元の表面から離れた量。布は `p95` 2mm以内から始める |
 | `drift_mm.lost` | 元の形が新しい面から離れた量。絵に移した糸や飾りはここに出る。部品名で見分ける |
+
+`fix` が1つでも残っていると、`check` と `finish` が部品名と位置を出して止まる。5角以上の面は四角面と三角形に割り、重なった点は結合し、余分な面や辺は消す。既存の服をそのまま使う部品などは、直さずに理由を記録できる。記録した部品は `look` に分かれる。
+
+```python
+from atelier import keep_faces
+keep_faces(bpy.data.objects['Jacket'], '元の衣装のまま')
+```
 
 **ずれが小さいことは、面の流れが良い証拠にならない。** Collapse で雑に間引いた版でも、ずれは小さく出る。関節と脇は、辺を表示した画像で輪がつながっているかを見て確かめる。
 

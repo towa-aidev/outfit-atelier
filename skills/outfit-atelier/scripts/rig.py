@@ -1,11 +1,15 @@
 """Keep the bones of a body on its joints when the shape sliders change.
 
     rig.py body.blend --out NEW.blend          write a copy whose bones fit the present shape
+    rig.py body.blend --heel 32 --platform 24 --out HEELS.blend     the same body standing on high heels
 
 A shape key moves the skin but not the bones. Every joint therefore remembers where it was in the body as made
 (bone property "made"), and takes the movement of the skin around it. Bones without that property are left alone,
-so the rig of any other avatar is not touched. Pictures, weights and poses stay as they are."""
+so the rig of any other avatar is not touched. Pictures, weights and poses stay as they are.
+
+--heel only turns the bones foot and toes and lifts the rig. The mesh and its shape keys are not changed."""
 import argparse
+import math
 from pathlib import Path
 import sys
 sys.dont_write_bytecode = True
@@ -159,18 +163,123 @@ def turned(rig, name, spin):
     b.rotation_quaternion = (m.inverted() @ Matrix(spin) @ m).to_quaternion()
 
 
+def turn(rig, name, axis, degrees):
+    """Turn a bone about a world axis through its head, on top of its present pose."""
+    b = rig.pose.bones[name]
+    at = Matrix.Translation(b.head)
+    b.matrix = at @ Matrix.Rotation(math.radians(degrees), 4, axis) @ at.inverted() @ b.matrix
+    bpy.context.view_layer.update()
+
+
+def turned_bones(rig):
+    """Bones that the file shows away from their rest position, in degrees. Empty at rest."""
+    from atelier import mm
+    if rig.data.pose_position == 'REST':
+        return {}
+    bpy.context.view_layer.update()
+    skin = {b for b in rig.data.bones if b.use_deform}
+    skin.update(up for b in list(skin) for up in b.parent_recursive)
+    size, found = rig.matrix_world.median_scale*mm(), {}
+    for b in rig.pose.bones:
+        if b.bone in skin:
+            made, now, up = b.bone.matrix_local, b.matrix, b.parent
+            if up:
+                made, now = up.bone.matrix_local.inverted() @ made, up.matrix.inverted() @ now
+            gap = made.inverted() @ now
+            angle = math.degrees(gap.to_quaternion().angle) % 360
+            angle = min(angle, 360-angle)
+            if angle > .5 or gap.translation.length*size > .5:
+                found[b.name] = round(angle, 1)
+    return found
+
+
+def foot_marks(rig):
+    """Where the feet are, in world mm, to build shoes on. Front is -Y."""
+    from atelier import evaluated, mm
+    p, marks = evaluated(body_of(rig))[0], {}
+    for side in 'LR':
+        ankle, ball = (np.array(rig.matrix_world @ rig.pose.bones[n+side].head, float)*mm() for n in ('foot.', 'toes.'))
+        foot = p[(p[:, 0]*np.sign(ankle[0]) > 0) & (p[:, 2] < ankle[2])]
+        # The sole slopes on heels, so the seat of the heel is read over its last 20 mm.
+        back, front = foot[foot[:, 1] > max(ankle[1], foot[:, 1].max()-20)], foot[foot[:, 1] < ball[1]]
+        if not len(back) or not len(front):
+            raise ValueError('No heel or toes were found around the foot bones. The front must be -Y and the floor Z=0.')
+        marks[side] = dict(ankle=ankle.round(1).tolist(), ball=ball.round(1).tolist(),
+                           heel=back[back[:, 2].argmin()].round(1).tolist(), back_y=round(float(foot[:, 1].max()), 1),
+                           toe_y=round(float(foot[:, 1].min()), 1), toe_bottom=round(float(front[:, 2].min()), 1),
+                           inner_outer_x=[round(float(v), 1) for v in (foot[:, 0].min(), foot[:, 0].max())])
+    return marks
+
+
+def on_heels(rig, degrees, platform=0.):
+    """Point the feet down, keep the toes level, and put the lowest skin at `platform` mm above the floor.
+
+    Returns how far the body went up in mm, and the visible parts that did not go with it."""
+    from atelier import SURFACES, evaluated, mm, visible_avatar
+    if {'foot.L', 'foot.R', 'toes.L', 'toes.R'} & set(turned_bones(rig)):
+        raise ValueError('The feet are already turned. Start from the body with flat feet.')
+    if rig.animation_data and rig.animation_data.action:
+        # Its keys would put the feet flat again. bend.py --save brings it back.
+        action = rig.animation_data.action
+        action.use_fake_user = True
+        rig['put_away_action'] = action.name
+        rig.animation_data.action = None
+    if rig.data.pose_position == 'REST':
+        for b in rig.pose.bones:
+            b.matrix_basis = Matrix.Identity(4)
+        rig.data.pose_position = 'POSE'
+    bpy.context.view_layer.update()
+    way = lambda n: (lambda v: math.degrees(math.atan2(v.z, -v.y)))(rig.pose.bones[n].tail-rig.pose.bones[n].head)
+    parts = [o for o in visible_avatar() if o.type in SURFACES]
+    height = lambda: {o.name: float(evaluated(o)[0][:, 2].max()) for o in parts}
+    before, old = height(), {n: way(n) for n in ('foot.L', 'foot.R', 'toes.L', 'toes.R')}
+    for side in 'LR':
+        turn(rig, 'foot.'+side, 'X', degrees)
+        turn(rig, 'toes.'+side, 'X', -degrees)
+    if any(abs(old[n]-way(n)-(degrees if n[0] == 'f' else 0)) > 1 for n in old):
+        raise ValueError('The feet did not turn as asked. Switch off IK or other constraints on foot and toes first.')
+    body = body_of(rig)
+    up = platform-float(evaluated(body)[0][:, 2].min())
+    rig.matrix_world = Matrix.Translation((0, 0, up/mm())) @ rig.matrix_world
+    bpy.context.view_layer.update()
+    if abs(float(evaluated(body)[0][:, 2].min())-platform) > .05:
+        raise ValueError('The body does not follow its bones.')
+    after = height()
+    return up, [n for n in before if up > 1 and abs(after[n]-before[n]) < .01]
+
+
 def main():
     from atelier import open_model, save_draft
     p = argparse.ArgumentParser(prog='rig.py')
     p.add_argument('file', type=Path)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--heel', type=float, metavar='DEGREES', help='Stand on high heels: how far the feet point down')
+    p.add_argument('--platform', type=float, default=0., metavar='MM', help='With --heel: height of the skin under the toes')
     args = p.parse_args(sys.argv[sys.argv.index('--')+1:])
+    if args.heel is None and args.platform:
+        p.error('Use --platform together with --heel.')
+    if args.heel is not None and not (0 < args.heel <= 60 and 0 <= args.platform <= 200):
+        p.error('Choose a heel angle up to 60 degrees and a platform from 0 to 200 mm.')
     open_model(args.file)
     done = fit_all()
-    if not done:
-        raise ValueError('No bones here remember their joints. Only bodies of this kit can be fitted.')
+    if args.heel is None:
+        if not done:
+            raise ValueError('No bones here remember their joints. Only bodies of this kit can be fitted.')
+        save_draft(args.out, portable=True)
+        print(f'Bones fitted. Longest way in mm: {done}')
+        return
+    need = {'foot.L', 'foot.R', 'toes.L', 'toes.R'}
+    rigs = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE' and need <= set(o.pose.bones.keys()) and body_of(o)]
+    if len(rigs) != 1:
+        raise ValueError(f'--heel needs one body with the bones {sorted(need)}. Found: {[o.name for o in rigs]}')
+    up, left = on_heels(rigs[0], args.heel, args.platform)
+    marks = foot_marks(rigs[0])
     save_draft(args.out, portable=True)
-    print(f'Bones fitted. Longest way in mm: {done}')
+    print(f'On heels: feet {args.heel:g} degrees down, body {up:.1f} mm higher. World mm:')
+    for side, row in marks.items():
+        print(f'  {side}: ' + ', '.join(f'{k} {v}' for k, v in row.items()))
+    if left:
+        print('These visible parts did not go up with the body. Attach them to the bones in a copy:', left)
 
 
 if __name__ == '__main__':

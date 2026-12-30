@@ -364,7 +364,8 @@ await serve(async(call,json,origin)=>{
   assert.equal(typeof check.layers.look,'number')
   assert.equal(check.trianglePairs,0)
   assert.deepEqual(check.relief,{pictures:0,smooth:5,look:[]})
-  assert(start.required.includes('relief.json'))
+  assert(start.required.includes('relief.json')&&start.required.includes('topology.json'))
+  assert(check.topology.triangles>1000&&!check.topology.look.length)
   cli(['check',r1.job],1)
   assert.equal(run('finish',r1.job,'Test render').status,'review')
   const shown=snapshot().characters.at(-1).jobs.find(j=>j.id===r1.job).result
@@ -376,16 +377,17 @@ await serve(async(call,json,origin)=>{
   cli(['revise',r1.job,'--text','Twice'],1)
   const follow=run('begin',r2.job)
   assert.equal(follow.input.references.length,2)
-  // The same dress with nothing recorded about its surfaces stops before the slow views.
+  // The same dress with nothing recorded about its surfaces, and one faulty face, stops before the slow views.
   const unsaid=['wear','outfit'].map(n=>project(follow.result+'/'+n+'.blend'))
   fs.copyFileSync(project(start.result+'/wear.blend'),unsaid[0],fs.constants.COPYFILE_EXCL)
-  const strip=`import bpy\n[m.pop('relief_note',None) for m in bpy.data.materials]\nbpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(unsaid[1])},copy=True)`
+  const strip=`import bpy\n[m.pop('relief_note',None) for m in bpy.data.materials]\nf=bpy.data.meshes.new('Five')\nf.from_pydata([(2,0,0),(3,0,0),(3,0,1),(2.5,0,2),(2,0,1)],[],[(0,1,2,3,4)])\nbpy.data.collections['Outfit'].objects.link(bpy.data.objects.new('Five',f))\nbpy.ops.wm.save_as_mainfile(filepath=${JSON.stringify(unsaid[1])},copy=True)`
   const stripped=spawnSync(findBlender(),['--background','--factory-startup',project(start.result+'/outfit.blend'),
     '--python-exit-code','1','--python-expr',strip],{encoding:'utf8',windowsHide:true,timeout:120000})
   assert.equal(stripped.status,0,stripped.stdout+stripped.stderr)
   const stopped=cli(['check',r2.job,'--no-sheet','Only the materials matter here'],1)
   assert.match(stopped,/凹凸の絵を確認してください（5素材）/)
   assert.match(stopped,/Petrol satin/)
+  assert.match(stopped,/面の作りを確認してください（1部品）.*Five：5角以上の面 1、最初の位置/)
   assert(!fs.existsSync(project(follow.result+'/front.png')))
   for(const file of unsaid)fs.rmSync(file)
   for(const item of follow.required)fs.copyFileSync(project(start.result+'/'+item),project(follow.result+'/'+item),fs.constants.COPYFILE_EXCL)
@@ -397,6 +399,11 @@ await serve(async(call,json,origin)=>{
   fs.writeFileSync(surface,JSON.stringify(wrong))
   assert.match(cli(['finish',r2.job,'Reviewing'],1),/凹凸の絵を確認してください（1素材）/)
   fs.writeFileSync(surface,good)
+  const faces=project(follow.result+'/topology.json'),sound=fs.readFileSync(faces,'utf8'),broken=JSON.parse(sound)
+  Object.assign(Object.values(broken.parts)[0],{fix:['ngons'],ngons:3})
+  fs.writeFileSync(faces,JSON.stringify(broken))
+  assert.match(cli(['finish',r2.job,'Reviewing'],1),/面の作りを確認してください（1部品）/)
+  fs.writeFileSync(faces,sound)
   run('finish',r2.job,'Reviewing')
   const accept=run('accept',r2.job)
   assert.equal(snapshot().characters.at(-1).looks.at(-1).versions[0].body,sample.body)

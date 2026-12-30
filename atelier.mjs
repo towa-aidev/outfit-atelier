@@ -33,7 +33,7 @@ const help=`Outfit Atelier  ·  Codexから使う操作
   node atelier.mjs fail r_… "理由"
   node atelier.mjs revise r_… --text 修正内容 [--image 参考画像]   確認待ちの結果をもう一度直す
   node atelier.mjs accept | reject | cancel | retry r_…
-  node atelier.mjs blender inspect | measure | fit | topology | relief | layers | compare | bend | rig | export | lookbook | demo …`
+  node atelier.mjs blender inspect | measure | fit | topology | relief | layers | compare | bend | rig | export | standalone | lookbook | demo …`
 
 async function call(session, route, options={}){
   const {origin,key}=session
@@ -112,7 +112,7 @@ async function sendFile(filename) {
 async function blender(){
   const {findBlender}=await import('./studio/blender.mjs')
   const [command,...options]=args
-  expect(['inspect','measure','fit','topology','relief','layers','compare','bend','rig','export','demo','lookbook'].includes(command),help)
+  expect(['inspect','measure','fit','topology','relief','layers','compare','bend','rig','export','standalone','demo','lookbook'].includes(command),help)
   const program=findBlender()
   expect(program,'Blenderの場所を BLENDER で指定してください。')
   const single=['demo','lookbook','compare','bend','rig'].includes(command)

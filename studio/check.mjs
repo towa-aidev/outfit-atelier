@@ -3,7 +3,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import {parseArgs} from 'node:util'
 import {root, folder, makeId, validateFile, local, read, write, expect, regular} from './files.mjs'
-import {findJob, library, checkRelief, checkLayers, needs, bodyDrawings} from './library.mjs'
+import {findJob, library, checkRelief, checkTopology, checkLayers, needs, bodyDrawings} from './library.mjs'
 import {findBlender, runBlender} from './blender.mjs'
 
 export async function check([request,...args]){
@@ -28,7 +28,7 @@ export async function check([request,...args]){
   validateFile(source)
   if(!bodyOnly)validateFile(outfit)
   const names=['front.png','left.png','back.png','right.png']
-  if(!bodyOnly)names.push('fit.json','relief.json','layers.json')
+  if(!bodyOnly)names.push('fit.json','relief.json','topology.json','layers.json')
   const pictured=needs(job).includes('compare.json')
   const usual=path.join(folder('requests',job.id,'work'),'sheet.json')
   const why=o['no-sheet']?.trim()
@@ -51,15 +51,21 @@ export async function check([request,...args]){
   }
   const select=[source,'--visible-avatar']
   for(const group of o['body-group']||[])select.push('--body-group',group)
-  let count=null,triangles=null,visual=[],relief=null,reliefError=null,layers=null
+  let count=null,triangles=null,visual=[],relief=null,faces=null,layers=null
   if(!bodyOnly){
-    // Quick, so it comes before the slow views. The standalone file is what gets handed over.
-    const surface=path.join(work,'relief.json')
-    await tool('outfit',['relief',outfit,'--report',surface])
-    try{relief=checkRelief(read(regular(surface)))}
-    catch(error){
-      if(!o.draft)throw error
-      reliefError=error.message
+    // Quick, so both come before the slow views. The standalone file is what gets handed over.
+    const stops=[]
+    const quick=async(command,verdict)=>{
+      const report=path.join(work,command+'.json')
+      await tool('outfit',[command,outfit,'--report',report])
+      try{return verdict(read(regular(report)))}
+      catch(error){stops.push(error);return error.message}
+    }
+    relief=await quick('relief',checkRelief)
+    faces=await quick('topology',checkTopology)
+    if(stops.length&&!o.draft){
+      stops[0].message=stops.map(e=>e.message).join('\n')
+      throw stops[0]
     }
     select.push('--garment-group',o['garment-group']||'Outfit')
     const report=path.join(work,'fit.json')
@@ -103,7 +109,7 @@ export async function check([request,...args]){
   }
   return {request,work:local(work),review:files.map(local),staged:!o.draft,trianglePairs:count,garmentTriangles:triangles,visualOnly:visual,
     ...(layers?{layers}:{}),...(sheets.length?{sheet:sheets.map(x=>x.name)}:{}),
-    ...(bodyOnly?{}:{relief:relief||reliefError}),
+    ...(bodyOnly?{}:{relief,topology:faces}),
     todo:(sheets.length&&bodyOnly?'下絵に重ねた輪郭で、姿勢と体型の差を分けて確認してください。':sheets.length?'設定画と並べた画像を部品ごとに見て、輪郭・段数・厚み・向きの違いを直してから進めてください。':'')+
       (layers?.look?'服どうしの重なりは、縫い目や結び目なら記録し、ほかは直してください。':'')+'四方向の画像と検査対象を確認し、確認できたことと残る制約を finish で伝えてください。'}
 }

@@ -35,7 +35,7 @@ FILES = [
     'showcase/guide/4-codex.en.webp', 'showcase/guide/4-codex.webp', 'showcase/guide/5-review.en.webp',
     'showcase/guide/5-review.webp', 'showcase/guide/body-live.webp', 'showcase/guide/flow.en.webp',
     'showcase/guide/flow.webp',
-    'tests/avatar.py', 'tests/relief.py', 'tests/tailoring.py', 'tests/garments.py', 'tests/smoke.py', 'tests/workflow.mjs', 'tests/drivers.py', 'tests/drivers.mjs',
+    'tests/avatar.py', 'tests/relief.py', 'tests/tailoring.py', 'tests/stance.py', 'tests/garments.py', 'tests/smoke.py', 'tests/workflow.mjs', 'tests/drivers.py', 'tests/drivers.mjs',
     'tests/release.py', 'tools/make-release.py',
 ]
 

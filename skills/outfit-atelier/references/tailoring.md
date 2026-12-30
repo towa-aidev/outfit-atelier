@@ -61,6 +61,80 @@ save_draft('wear.blend', portable=True)
 - 複数高さで断面の中心が揺れる場合は高さ方向の中心線と半径を軽く平滑化し、極端な尖りを避ける。外側の服は内側の布と金具の厚みを含めて採寸する。装飾は局所の接線と法線に合わせ、表面と同じ深さの面が重なってちらつく箇所を避ける。
 - 厚いファーやフリルは先に外形を作る。薄い毛や縫い目だけに外形を任せない。軽量版を求められた場合は、内側の見えない飾りや細い毛から簡略化し、外形と装着位置を照合する。面の数の目安と手順は [リトポと軽量化](retopology.md) にある。
 
+## ヒールの高い靴
+
+`garments.shoe` は平らな靴だけを作る。ヒールは、**先に足の姿勢を決め、その足の上に靴を作る**。平らな足に靴だけを高くすると、甲と足首が合わない。体のメッシュは変えず、骨だけを動かす。
+
+### 1. 足の姿勢を決める
+
+```powershell
+Invoke-OutfitTool rig ./body.blend --heel 32 --platform 24 --out ./heels.blend
+```
+
+`--heel` は足を下へ向ける角度、`--platform` はつま先の下の厚底の高さ（mm）。つま先は水平に保ち、体全体を床から持ち上げる。足首・指の付け根・かかとの位置と、足の前後左右の端がmmで出る。`foot.L`・`toes.L`（右は `.R`）の骨と重みのある素体で使える。骨のない素体では、足の形を変えてよいか利用者に確かめる。
+
+設定画の真横の絵で、かかとの高さと靴の長さの比を測り、角度を選ぶ。下は同梱の女性用素体の値。
+
+| 角度 | かかとの上がり | 足の前後の長さ | 比 |
+| --- | --- | --- | --- |
+| 15度 | 22mm | 130mm | 0.17 |
+| 25度 | 32mm | 125mm | 0.25 |
+| 30度 | 37mm | 121mm | 0.31 |
+| 35度 | 43mm | 117mm | 0.36 |
+| 40度 | 48mm | 113mm | 0.42 |
+| 45度 | 52mm | 108mm | 0.49 |
+
+- 靴のかかとの高さは「上がり＋厚底」。角度だけで設定画の高さに届かせようとしない。40度を超えると甲がまっすぐ立ち、かかとが脚の後ろへ出て見えやすい。35度前後で止め、足りない分は厚底で足す。
+- 絵の足は、素体より短く描かれることが多い。残った比の差は、足を縮めずに報告する。
+- 体が上がった分、裾や床に置く小物の高さも変わる。**服を作り始める前に**姿勢を決め、`heels.blend` を採寸と試着の土台にする。
+
+### 2. 部品に分けて作る
+
+| 部品 | 作り方 | 気をつける所 |
+| --- | --- | --- |
+| 中敷きと底板 | 足裏の線を前後に測り、その下に1〜2mm離して張る | 土踏まずは宙に浮く。床まで埋めない |
+| 厚底 | 指の付け根より前だけを、床まで下ろす | 後ろの縁は丸め、土踏まずへなだらかにつなぐ |
+| かかと | 足裏のかかとの後ろ20mmほどの下に立てる。上は足裏の傾きに合わせ、下は床で水平にする | かかとの後ろより外へ出さない |
+| 甲と履き口 | 肌から1.5〜2.5mm離した面。履き口の線を先に決め、底の輪郭とつなぐ | 足首の後ろは肌の折れ目で向きが乱れるので、真横へ離す |
+| ベルト・留め具 | 靴下と甲の上から測って巻く | 留め具は `follow = 'piece'` |
+
+タイツや靴下をはくなら、靴より先に作って重ねる。指は1本ずつ包まず、丸いつま先でおおう。片足を仕上げてから `mirror` で反転する。
+
+足裏の線を読み、四角いかかとを1つ立てる例：
+
+```python
+import sys; sys.path.insert(0, 'skills/outfit-atelier/scripts')
+from atelier import add_group, open_model, save_draft
+from pattern import fabric
+from rig import body_of, foot_marks
+from sew import *
+
+open_model('heels.blend')
+rig = bpy.data.objects['Body_Rig']
+skin, mark = Skin.of(body_of(rig)), foot_marks(rig)['L']
+foot = skin.p[(skin.p[:, 0] > 0) & (skin.p[:, 2] < mark['ankle'][2])]
+line = np.arange(mark['ball'][1], mark['back_y']-6, 4)      # 足裏の高さを前後に測り、なめらかな線にする
+bed = np.poly1d(np.polyfit(line, [foot[abs(foot[:, 1]-y) < 3][:, 2].min() for y in line], 3))
+
+a = np.linspace(0, 2*np.pi, 32, endpoint=False)
+round_square = lambda v: np.sign(v)*abs(v)**.6
+x, y = mark['heel'][0]+15*round_square(np.cos(a)), mark['back_y']-18+15*round_square(np.sin(a))
+top = bed(y)-2                                        # 底板の厚みの分だけ下げる
+heel = Cloth()
+tube(heel, [np.c_[mark['heel'][0]+(x-mark['heel'][0])*s, mark['back_y']-18+(y-mark['back_y']+18)*s, top*t]
+            for s, t in ((.1, 0), (.96, 0), (1, .02), (.94, .5), (1, .97), (1, 1))])
+outfit, leather = add_group('Outfit'), fabric('Black patent', '15131A', .25, smooth='エナメルの平らな面')
+for side, piece in (('L', heel), ('R', mirror(heel))):
+    face_out(piece.build(outfit, 'Heel '+side, [leather]))
+save_draft('wear.blend', portable=True)
+```
+
+### 3. 確かめる
+
+- 真横の拡大で、足首の角度、かかとの位置、床（Z=0）に付いているかを設定画と並べて見る。
+- `bend` は、この姿勢から始まる。立つ・歩くで靴と足首のずれを見る。
+- 着用版は、かかとを上げた姿勢のまま提出する。休止位置に戻すと足が平らになり、靴とずれる。
+
 ## 素材・UVと確認
 
 `pattern.fabric(名前, 'RRGGBB', 粗さ, 金属度)` は新しいPrincipled材質を作る。既存のMToonの色替えには元材質の複製を使う。`panel` はパーツごとに0〜1のUVを付けるため、同じ画像を全パーツに使う場合は別途島を配置する。チェックの方向、模様の正面中心、左右で読める刺繍、裾のピッチは四方向で揃える。色はsRGB、法線と粗さ等のデータはNon-Colorで扱う。

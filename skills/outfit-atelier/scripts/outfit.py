@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 from mathutils import Matrix
 from atelier import (mm, SURFACES, evaluated, open_model, record, inventory, select_parts, visible_avatar, measure_file,
-                     fit_report, topology_report, relief_report, layers_report, append_group, keep_size, group, fresh, save_draft, signature, image_info)
+                     fit_report, topology_report, relief_report, layers_report, append_group, awake, keep_size, group, fresh, save_draft, signature, image_info)
 
 
 def command_line():
@@ -299,7 +299,9 @@ def standalone(args):
         wear = [o for o in items if o.type in SURFACES]
         if not wear:
             raise ValueError("No clothing in this collection.")
-        return dict(names={o.name for o in items}, points={o.name: evaluated(o)[0] for o in wear},
+        with awake(wear):
+            points = {o.name: evaluated(o)[0] for o in wear}
+        return dict(names={o.name for o in items}, points=points,
                     data={o.name: signature(o) for o in wear}, relief=relief_count(wear),
                     materials={o.name: [m.name if m else None for m in o.data.materials] for o in wear})
     before = facts()

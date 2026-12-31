@@ -1,4 +1,5 @@
 """Blender-only helpers for creating and checking separate outfit collections."""
+from contextlib import contextmanager
 from pathlib import Path
 import hashlib
 import json
@@ -93,12 +94,13 @@ def keep_size(new, wear, factor):
     def sizes():
         bpy.context.view_layer.update()
         found = {}
-        for o in wear:
-            if o.type in SURFACES and o.visible_get():
-                try:
-                    found[o.name] = evaluated(o)[0]
-                except NoSurfaceError:
-                    pass
+        with awake(wear):
+            for o in wear:
+                if o.type in SURFACES:
+                    try:
+                        found[o.name] = evaluated(o)[0]
+                    except NoSurfaceError:
+                        pass
         return found
     before = sizes()
     # What is only shown through an instance takes the scale of its instancer.
@@ -251,12 +253,14 @@ def image_info():
 
 
 def inventory(scene):
-    data = []
-    for o in scene.objects:
-        row = dict(name=o.name, type=o.type, collections=[c.name for c in o.users_collection],
-                   parent=o.parent.name if o.parent else None, visible=o.visible_get(),
-                   hide_render=o.hide_render, matrix_world=[list(r) for r in o.matrix_world],
-                   size_mm=[round(v*mm(), 4) for v in o.dimensions],
+    data, everything = [], list(scene.objects)
+    shown = {o: (o.visible_get(), [c.name for c in o.users_collection]) for o in everything}
+    with awake(everything):
+        place = {o: ([list(r) for r in o.matrix_world], [round(v*mm(), 4) for v in o.dimensions]) for o in everything}
+    for o in everything:
+        row = dict(name=o.name, type=o.type, collections=shown[o][1],
+                   parent=o.parent.name if o.parent else None, visible=shown[o][0],
+                   hide_render=o.hide_render, matrix_world=place[o][0], size_mm=place[o][1],
                    modifiers=[m.type for m in o.modifiers])
         if o.type == 'MESH':
             row.update(signature(o), uv_layers=[u.name for u in o.data.uv_layers],
@@ -267,9 +271,52 @@ def inventory(scene):
                              for c in scene.collection.children_recursive}, images=image_info())
 
 
+@contextmanager
+def awake(objects):
+    """Read pieces that are switched off in the viewport at their real place.
+
+    Blender does not work out the place, bones and modifiers of an object while it, or every collection it is in, is
+    disabled in viewports or excluded. Its old values would be read, as if it lay at the origin. Switch such objects on
+    inside this block and put everything back afterwards. Objects hidden with the eye icon are worked out anyway."""
+    root, on = bpy.context.scene.collection, set()
+    def walk(layer, off):
+        off = off or layer.collection.hide_viewport
+        if not off and not layer.exclude:
+            on.update(layer.collection.objects)
+        for child in layer.children:
+            walk(child, off)
+    walk(bpy.context.view_layer.layer_collection, False)
+    off = [o for o in objects if o.hide_viewport]
+    added = [o for o in objects if o not in on]
+    try:
+        for o in off:
+            o.hide_viewport = False
+        for o in added:
+            root.objects.link(o)
+        if off or added:
+            bpy.context.view_layer.update()
+        yield bool(off or added)
+    finally:
+        for o in off:
+            o.hide_viewport = True
+        for o in added:
+            if o.name in root.objects:
+                root.objects.unlink(o)
+        if off or added:
+            bpy.context.view_layer.update()
+
+
 def evaluated(obj, dg=None, audit=False):
-    """Copy triangles in evaluated world millimetres. Include modifier output and shape keys."""
-    ev = obj.evaluated_get(dg or bpy.context.evaluated_depsgraph_get())
+    """Copy triangles in evaluated world millimetres. Include modifier output and shape keys. Hidden pieces work too."""
+    with awake([obj]) as woken:
+        return read_surface(obj, bpy.context.evaluated_depsgraph_get() if woken or dg is None else dg, audit)
+
+
+def read_surface(obj, dg, audit):
+    ev = obj.evaluated_get(dg)
+    if not ev.is_evaluated:
+        raise ValueError(f"Blender does not work out where {obj.name} is, because something keeps it hidden. "
+                         "Show it in a copy of the file first.")
     mesh = ev.to_mesh()
     if mesh is None:
         raise NoSurfaceError(f"No mesh conversion for {obj.name}")
@@ -314,12 +361,13 @@ def evaluated(obj, dg=None, audit=False):
 def join_geometry(objects, dg=None):
     points, tris, stops = [], [], []
     n = 0
-    for ob in objects:
-        v, f, _ = evaluated(ob, dg)
-        points.append(v)
-        tris.append(f+n)
-        n += len(v)
-        stops.append(n)
+    with awake(objects) as woken:
+        for ob in objects:
+            v, f, _ = evaluated(ob, None if woken else dg)
+            points.append(v)
+            tris.append(f+n)
+            n += len(v)
+            stops.append(n)
     if not points:
         raise ValueError("No surface to sample.")
     return np.vstack(points), np.vstack(tris), np.asarray(stops)
@@ -350,6 +398,11 @@ def topology_report(objects, against=None):
 
     'fix' lists faults that a finished garment must not have, 'where_mm' the first places of each.
     With a reason recorded by keep_faces they are listed under 'look' instead."""
+    with awake([*objects, *(against or ())]):
+        return count_faces(objects, against)
+
+
+def count_faces(objects, against):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     parts, geometry = {}, {}
@@ -619,6 +672,11 @@ def fit_report(body, clothes, *, visible_context=False):
     """Per garment and body object. BVH triangle intersections, not solid containment."""
     if not body or not clothes or set(body) & set(clothes):
         raise ValueError("Specify nonempty, disjoint body and garment surfaces.")
+    with awake([*body, *clothes]):
+        return find_contacts(body, clothes, visible_context)
+
+
+def find_contacts(body, clothes, visible_context):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     bodies, garments, contacts = {}, {}, []
@@ -677,11 +735,12 @@ def layers_report(clothes):
     if not clothes:
         raise ValueError("No garment surfaces to compare.")
     bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
     items = {}
-    for o in clothes:
-        p, f, _ = evaluated(o, dg)
-        items[o.name] = (o, p, f, BVHTree.FromPolygons(p.tolist(), f.tolist(), all_triangles=True), p.min(0), p.max(0))
+    with awake(clothes):
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in clothes:
+            p, f, _ = evaluated(o, dg)
+            items[o.name] = (o, p, f, BVHTree.FromPolygons(p.tolist(), f.tolist(), all_triangles=True), p.min(0), p.max(0))
     names, look, known = list(items), [], []
     def reason(a, b):
         for one, two in ((a, b), (b, a)):

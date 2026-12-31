@@ -22,7 +22,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
-from atelier import (SURFACES, add_group, evaluated, fit_report, fresh, group, mm, open_model, record, save_draft,
+from atelier import (SURFACES, add_group, awake, evaluated, fit_report, fresh, group, mm, open_model, record, save_draft,
                      select_parts, visible_avatar)
 from compare import pixels, write
 from lookbook import prepare_scene
@@ -119,10 +119,11 @@ def options():
 
 def flat_copy(o, coll):
     """Plain mesh of what is visible now, in world space, without keys or modifiers."""
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = o.evaluated_get(dg)
-    mesh = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
-    mesh.transform(ev.matrix_world)
+    with awake([o]):
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = o.evaluated_get(dg)
+        mesh = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
+        mesh.transform(ev.matrix_world)
     copy = bpy.data.objects.new('Bend | '+o.name, mesh)
     coll.objects.link(copy)
     return copy

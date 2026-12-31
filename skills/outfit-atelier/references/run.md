@@ -66,7 +66,7 @@ Invoke-OutfitTool outfit fit ./draft.blend --visible-avatar --body-group Avatar 
 Invoke-OutfitTool lookbook ./draft.blend --visible-avatar --body-group Avatar --garment-group Outfit --out-dir ./after-01
 ```
 
-`--visible-avatar` は表示中でレンダー対象の部品を使う。名前で頭や髪を推測しない。指定した衣装と非表示の差分は着用者から除く。`--body` とは併用しない。採寸と書き出しは従来通り対象を明示する。静止メッシュの着用版には元の頭・髪も含め、衣装単体に入れる部品は衣装コレクションに限定する。
+`--visible-avatar` は表示中でレンダー対象の部品を使う。名前で頭や髪を推測しない。指定した衣装と非表示の差分は着用者から除く。`--body` とは併用しない。衣装コレクションの部品は、非表示でも実際の位置で検査に数える。使わない部品はコレクションから外す。採寸と書き出しは従来通り対象を明示する。静止メッシュの着用版には元の頭・髪も含め、衣装単体に入れる部品は衣装コレクションに限定する。
 
 ## 3. 試着結果の読み方
 

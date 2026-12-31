@@ -3,6 +3,7 @@
 Every default is a measurement in mm of the bundled female body (812 mm to the base of the neck). For another body or design, measure it and pass changed values. World mm, front is -Y, the wearer's left is +X (sx=1), right is sx=-1.
 Every shape is made once in tests/garments.py."""
 from sew import *
+from atelier import awake
 from pattern import Sections
 
 # ---------------------------------------------------------------- tops
@@ -255,7 +256,7 @@ def ruffle_skirt(body,**changes):
 def shorts(body_ob,coll,mat,bottom=484.,top=618.,ease=.9,half_width=120.):
     """Close-fitting shorts from the faces of the body between two heights."""
     import bmesh
-    dg=bpy.context.evaluated_depsgraph_get(); me=body_ob.evaluated_get(dg).to_mesh(); b=bmesh.new(); b.from_mesh(me); b.transform(body_ob.matrix_world)
+    with awake([body_ob]): dg=bpy.context.evaluated_depsgraph_get(); me=body_ob.evaluated_get(dg).to_mesh(); b=bmesh.new(); b.from_mesh(me); b.transform(body_ob.matrix_world)
     for l in list(b.loops.layers.uv): b.loops.layers.uv.remove(l)
     for z,s in((bottom/mm(),-1),(top/mm(),1)): bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=(0,0,z),plane_no=(0,0,s),clear_outer=True)
     bmesh.ops.delete(b,geom=[v for v in b.verts if abs(v.co.x)>half_width/mm()],context='VERTS'); bmesh.ops.triangulate(b,faces=[f for f in b.faces if len(f.verts)>4]); b.normal_update()

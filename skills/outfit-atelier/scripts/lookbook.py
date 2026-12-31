@@ -12,7 +12,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
-from atelier import SURFACES, append_group, fresh, group, mm, open_model, select_parts, visible_avatar
+from atelier import SURFACES, append_group, awake, fresh, group, mm, open_model, select_parts, visible_avatar
 
 
 def get_args():
@@ -70,12 +70,15 @@ def prepare_scene(sc,args):
                              f"available: {[c.name for c in children]}")
         print('Hiding garment group',matching[0].name,flush=True)
         chosen.difference_update(matching[0].all_objects)
-    bbox = []
-    dg = bpy.context.evaluated_depsgraph_get()
+    bbox, drawn = [], []
     for o in list(sc.objects):
         if o not in chosen or o.type in {'LIGHT','CAMERA'}:
             o.hide_render = True
         elif not o.hide_render and (o.type in SURFACES or o.type == 'CURVES'):
+            drawn.append(o)
+    with awake(drawn):       # a piece can be off in the viewport and still be rendered
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in drawn:
             ev = o.evaluated_get(dg)
             if any(tuple(v) != (-1., -1., -1.) for v in ev.bound_box):
                 bbox.extend(ev.matrix_world @ Vector(v) for v in ev.bound_box)

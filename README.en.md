@@ -2,16 +2,16 @@
 
 [日本語](README.md) · [How it works](#how-it-works) · [Try the demo](#try-the-demo) · [License](#license)
 
-A Codex project for making editable outfits in Blender. Register an avatar once, save body variants and keep the fitting history of each garment. The local studio has a Japanese interface. Codex can take your instructions in English.
+A project for making editable outfits in Blender with Codex or Claude Code. Register an avatar once, save body variants and keep the fitting history of each garment. The local studio has a Japanese interface. You can give your instructions in English.
 
 **One female and one male body, both below the neck, are included.** They have shape sliders (27 for the female body, 32 for the male one) and bones down to the fingers. You can also register a model of your own, or try the studio with a mannequin and a dress that are made on the spot.
 
-![The steps: register, set the shape, describe the outfit, Codex sews it, look and keep it](showcase/guide/flow.en.webp)
+![The steps: register, set the shape, describe the outfit, the AI sews it, look and keep it](showcase/guide/flow.en.webp)
 
 ## Open the studio
 
-1. Clone this repository, or choose Code → Download ZIP and extract it, into a writable folder. Keep the folder path short on Windows so Blender can write its working files. You need Node.js 22 or later and, for 3D work, Blender 5.2. Tested on Windows with Blender 5.2.2 LTS.
-2. Open the directory containing `AGENTS.md` and `atelier.mjs` as a project in Codex.
+1. Download `Outfit-Atelier.zip` from [Releases](https://github.com/towa-aidev/outfit-atelier/releases) and extract it to a writable folder. The bundled bodies are inside. You can also clone this repository or use Code → Download ZIP. Keep the folder path short on Windows so Blender can write its working files. You need Node.js 22 or later and, for 3D work, Blender 5.2. Tested on Windows with Blender 5.2.2 LTS.
+2. Open the directory containing `AGENTS.md` and `atelier.mjs` as a project in Codex or Claude Code.
 3. Start a session and send **“Open the outfit studio.”** Click the local link. Use the same project to resume later.
 
 Then go to step 1 of [How it works](#how-it-works). You can start with the bundled body or with your own. To look around first, choose **サンプルを開く** and try the mannequin.
@@ -70,11 +70,11 @@ Choose text or pictures and say what you want: length, colors, trims.
 
 ![New outfit screen. 1 choose text or pictures, 2 describe the outfit, 3 create the request](showcase/guide/3-describe.en.webp)
 
-### 4. Hand it to Codex
+### 4. Hand it to Codex or Claude Code
 
-Copy the request into a Codex chat opened in this folder. Codex then measures, models, fits and photographs the outfit.
+Copy the request into a Codex or Claude Code chat opened in this folder. The AI then measures, models, fits and photographs the outfit.
 
-![Request screen. 1 copy the request text, 2 paste it into Codex and send it, 3 progress appears in the studio](showcase/guide/4-codex.en.webp)
+![Request screen. 1 copy the request text, 2 paste it into Codex or Claude Code and send it, 3 progress appears in the studio](showcase/guide/4-codex.en.webp)
 
 ### 5. Look and keep
 
@@ -95,7 +95,7 @@ Choose **サンプルを開く** to generate a mannequin and a teal pleated dres
 | 衣装の調整 | Choose the garment revision and body to fit. Describe what should change and what should stay. |
 | 依頼履歴 | Reopen a request, inspect progress and results, retry or cancel a job. |
 
-**Copy the request into the Codex session** using 依頼文をコピー. The project includes local modeling tools and the [agent guide](AGENTS.md). Codex reads the design, measures the chosen avatar and works on the outfit in Blender. The browser records the request and displays progress. You can also ask Codex directly, for example “Make a wool coat for Maple with a high collar that clears her hair.”
+**Copy the request into the Codex or Claude Code session** using 依頼文をコピー. The project includes local modeling tools and the [agent guide](AGENTS.md). The AI reads the design, measures the chosen avatar and works on the outfit in Blender. The browser records the request and displays progress. You can also ask in the chat directly, for example “Make a wool coat for Maple with a high collar that clears her hair.”
 
 Compare matching angles when available. Choose **採用** to keep a revision, **採用前にもう一度直す** to request more changes or **見送る** to set the candidate aside. Earlier versions stay in the project.
 
@@ -109,7 +109,7 @@ Press **位置合わせ完了** to finish aligning and adjust the body sliders. 
 
 The studio saves drawings under `atelier-data/` for each body version. Wait for **保存済み** before closing. The same version restores placement, scale, mirroring, opacity and visibility across browsers and ports. A newly saved body inherits the drawings. Replacing or removing one leaves other versions and existing requests intact. To import drawings from an older release, use **以前の下絵を引き継ぐ** in the original browser and port on a version with no drawing history. If the old site data is gone, choose the files again.
 
-To request a fit from either or both views, line up the shoulders and soles in each image, then select **下絵に合わせて自動調整を依頼**. Check the images and optionally state what to keep. The request includes the displayed set, including hidden drawings, with its current placement. If the sliders have changed, **調整版を保存して依頼を作る** saves a new starting version. Copy the request into Codex. Codex uses the front view for width and the side view for depth. Compare the outlines and four renders before adopting a result. Load the adopted body in Blender to resume editing with its reference images.
+To request a fit from either or both views, line up the shoulders and soles in each image, then select **下絵に合わせて自動調整を依頼**. Check the images and optionally state what to keep. The request includes the displayed set, including hidden drawings, with its current placement. If the sliders have changed, **調整版を保存して依頼を作る** saves a new starting version. Copy the request into Codex or Claude Code. The AI uses the front view for width and the side view for depth. Compare the outlines and four renders before adopting a result. Load the adopted body in Blender to resume editing with its reference images.
 
 Regular written requests and clothing requests only use explicitly attached images. Drawings are excluded from Blend files, settings and exported HTML. In the offline HTML, drawings last only for the current page.
 
@@ -121,13 +121,13 @@ To bring your changes back, click **設定を保存** on the second computer. Us
 
 ## Checking clothes in motion
 
-The bundled bodies have bones and weights. The pose check uses them, or the existing rig on a model of your own. Ask Codex to check the outfit in poses. It bends the body into 17 poses such as standing, walking, sitting and squatting, lists where the skin comes through and how far the cloth is stretched, and can write a Blender file that you scrub through on the timeline. An outfit with high heels is tested on raised heels. Cloth movement is not simulated. When you save a new shape in the studio, the joints move with it. See 骨の入った素体 in the [command guide](skills/outfit-atelier/references/run.md).
+The bundled bodies have bones and weights. The pose check uses them, or the existing rig on a model of your own. Ask the AI to check the outfit in poses. It bends the body into 17 poses such as standing, walking, sitting and squatting, lists where the skin comes through and how far the cloth is stretched, and can write a Blender file that you scrub through on the timeline. An outfit with high heels is tested on raised heels. Cloth movement is not simulated. When you save a new shape in the studio, the joints move with it. See 骨の入った素体 in the [command guide](skills/outfit-atelier/references/run.md).
 
 ## Files and limits
 
 - Use trusted, self-contained Blend, FBX, GLB or glTF files up to 1 GiB each. Base bodies work without textures. If your model uses images or buffers, embed them in the file. References can be PNG, JPEG or WebP up to 32 MiB each. A single avatar can have multiple meshes. Existing head, hair and accessories are included in fitting when present.
 - Outfit jobs return `wear.blend`, `outfit.blend`, four PNG views, a `fit.json` surface intersection report, a `relief.json` record and a `topology.json` face report. Faults such as faces with five or more corners, loose points or edges shared by three faces stop the request until they are fixed or a reason is recorded. Textured fabrics such as knit, denim, leather and lace always come with a normal map (`Knit.png` and `Knit-Normal.png`, green up as in glTF). Smooth fabrics and metal record why they have none. Body requests return `body.blend` and four views. Static surface tests do not guarantee clearance in motion or detect full containment. Discuss rigging, animation, physics and VRM settings separately when needed.
-- The browser connects to a local server bound to `127.0.0.1`. Imports, measurements, prompts and revisions are kept under `atelier-data/`. Codex reads the assets required by your request. Use material you are entitled to share with your chosen tools. Stop the studio before backing up the data folder. Never share a project folder you have worked in. Share this repository or a ZIP made with the command below.
+- The browser connects to a local server bound to `127.0.0.1`. Imports, measurements, prompts and revisions are kept under `atelier-data/`. The AI you use reads the assets required by your request. Use material you are entitled to share with your chosen tools. Stop the studio before backing up the data folder. Never share a project folder you have worked in. Share this repository or a ZIP made with the command below.
 - CLI controls include `node atelier.mjs start`, `status`, `list`, `stop` and `help`. Use `node atelier.mjs serve` to keep the server in the foreground. The [command guide](skills/outfit-atelier/references/run.md), [tailoring notes](skills/outfit-atelier/references/tailoring.md) and [retopology guide](skills/outfit-atelier/references/retopology.md) are in Japanese.
 
 ## Replacing the bundled body

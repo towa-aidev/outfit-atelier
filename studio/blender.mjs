@@ -43,8 +43,8 @@ export function runBlender(blender, script, args, directory, timeout=240000){
       const message=signal?'処理が時間内に終わりませんでした。':
         last.includes('Some external images')?'外部画像が不足しています。画像を内蔵した素体を登録してください。':
         last.includes('No visible')?'表示中のメッシュがありません。':
-        last.includes('exceeds the')?'このモデルは簡易表示の上限を超えています。Codexで個別に調整できます。':
-        last.includes('Localize linked')?'リンクされたデータがあります。Codexで個別に調整してください。':
+        last.includes('exceeds the')?'このモデルは簡易表示の上限を超えています。CodexかClaude Codeで個別に調整できます。':
+        last.includes('Localize linked')?'リンクされたデータがあります。CodexかClaude Codeで個別に調整してください。':
         'モデルを開けませんでした。ファイルとBlenderのバージョンを確認してください。'
       reject(new Problem(message+' 作業記録は '+path.basename(directory)+'/blender.log にあります。'))
     })

@@ -127,7 +127,7 @@ export async function serve() {
           return res.end(html)
         }finally{busy=false}
       }
-      if(route==='/api/agent')expect(isAgent,'Codexのセッションから実行してください。',403)
+      if(route==='/api/agent')expect(isAgent,'CodexかClaude Codeのセッションから実行してください。',403)
       expect(['/api/agent','/api/action'].includes(route),'画面を確認してください。',404)
       const input=await payload(req)
       if(route==='/api/agent'){

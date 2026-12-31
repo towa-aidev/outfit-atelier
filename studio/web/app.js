@@ -241,7 +241,7 @@ function showMatchDialog(){
       <p>${focus}を合わせます。身長と顔・髪を保ち、見えない部分は今の形を優先します。</p>
       ${field('追加の希望',memo('note','例　肩幅は今のままにして、腰から脚を中心に調整して。',manual.note.value,false,3),true)}
       ${count?note(`スライダーの変更 ${count} 項目を新しい版に保存し、その版をもとに依頼します。`):''}
-      <p class="sub">表示中の画像と配置を依頼に添えます。次の画面で依頼文をコピーしてCodexに送ってください。仕上がりを見てから採用できます。</p>
+      <p class="sub">表示中の画像と配置を依頼に添えます。次の画面で依頼文をコピーして、CodexかClaude Codeに送ってください。仕上がりを見てから採用できます。</p>
       <div class="note warm" role="alert" hidden></div>
       <div class="end">${action('close','戻る','','quiet')}${submit(count?'調整版を保存して依頼を作る':'調整の依頼を作る')}</div>
     </form>`)
@@ -355,7 +355,7 @@ function profileCard(){
 }
 function createLook(){
   const im=detail==='image'
-  return block('新規衣装','作りたい衣装を伝え、Codexに渡す依頼を作成します。')+
+  return block('新規衣装','作りたい衣装を伝え、CodexかClaude Codeに渡す依頼を作成します。')+
   `<div class="two reverse"><form class="panel" id="new" data-body="${person.body}">
     <div class="segment large" role="group" aria-label="デザインの指定方法">
     ${action('fromText','テキストから','text',im?'':'chosen')}${action('fromImage','画像から','gallery',im?'chosen':'')}</div>
@@ -425,11 +425,11 @@ function jobView(){
   if(!result){
     const waiting=['queued','working'].includes(j.status)
     return title+`<div class="two"><section class="panel">
-    ${waiting?`<div class="eyebrow">CODEX</div><h2>${j.status==='working'?'制作中です':'Codexに依頼する'}</h2>
-      <p>${j.status==='working'?'進捗はこの画面に自動で反映されます。':'依頼文をコピーして、このフォルダーを開いたCodexのチャットに貼り付けて送信します。'}</p>
+    ${waiting?`<div class="eyebrow">CODEX / CLAUDE CODE</div><h2>${j.status==='working'?'制作中です':'AIに依頼する'}</h2>
+      <p>${j.status==='working'?'進捗はこの画面に自動で反映されます。':'依頼文をコピーし、このフォルダーを開いたCodexかClaude Codeのチャットに送ります。'}</p>
       ${progress}
       ${latest?`<p class="now-line"><span class="spinner"></span>${esc(latest.line)}</p>`:''}
-      <textarea id="ticket" readonly rows="4" aria-label="Codexへの依頼文">${ticket}</textarea>
+      <textarea id="ticket" readonly rows="4" aria-label="AIへの依頼文">${ticket}</textarea>
       <div class="row split">${action('cancel','依頼を中止','','quiet')}${action('copy',j.status==='working'?'再開用の依頼文をコピー':'依頼文をコピー','copy','primary')}</div>
       <p class="sub">${j.status==='working'?'中断したセッションを再開するときだけ、同じ依頼文を送ります。':'送信後はこの画面を閉じても、依頼履歴から続きを開けます。'}</p>`:
       `<h2>${statuses[j.status]}</h2><p class="lines">${esc(latest?.line)}</p>${action('retry','もう一度依頼','turn','primary')}`}
@@ -504,10 +504,10 @@ function choose(){
 function help(){
   modal('制作の進め方',`<ol class="steps-help">
     <li><strong>キャラを登録</strong><p>名前を決め、使う素体を選びます。「素体を追加」で手持ちのモデルに名前を付けると、次回も一覧から選べます。「今回だけ使う」では一覧に残りません。</p></li>
-    <li><strong>ボディを調整</strong><p>「正面画像」「側面画像」で下絵を重ねられます。ドラッグと「大きさ」で位置を合わせ、体型を調整して別の版に保存します。画像と配置はこの制作室にボディの版ごとに自動保存されます。「下絵に合わせて自動調整を依頼」で、そのままCodexへの依頼を作れます。</p></li>
-    <li><strong>新規衣装を作成</strong><p>テキストか画像を選び、「依頼を作成」を押します。表示された依頼文をコピーして、このフォルダーを開いたCodexのチャットに送ります。</p></li>
+    <li><strong>ボディを調整</strong><p>「正面画像」「側面画像」で下絵を重ねられます。ドラッグと「大きさ」で位置を合わせ、体型を調整して別の版に保存します。画像と配置はこの制作室にボディの版ごとに自動保存されます。「下絵に合わせて自動調整を依頼」で、そのままAIへの依頼を作れます。</p></li>
+    <li><strong>新規衣装を作成</strong><p>テキストか画像を選び、「依頼を作成」を押します。表示された依頼文をコピーして、このフォルダーを開いたCodexかClaude Codeのチャットに送ります。</p></li>
     <li><strong>仕上がりを確認</strong><p>前後左右を見て、採用か再調整を選びます。「衣装の調整」では手持ちの服や過去の版を選ぶこともできます。</p></li>
-  </ol>${note('次回も同じフォルダーをCodexで開き「衣装制作を始めて」と伝えます。個人データは atelier-data に残ります。配布や共有の対象から外してください。')}`)
+  </ol>${note('次回も同じフォルダーをCodexかClaude Codeで開き「衣装制作を始めて」と伝えます。個人データは atelier-data に残ります。配布や共有の対象から外してください。')}`)
 }
 function example(){
   modal('制作事例　プリーツドレス',`<p>青緑の生地に金の縁取りを加えた、マネキン用のドレスです。キャラ登録画面の「サンプルを開く」から、体型を変えてドレスを合わせ直せます。</p>
@@ -755,8 +755,8 @@ async function onAction(button) {
     }
     case 'copy':{
       const el=$('ticket')
-      try{await navigator.clipboard.writeText(el.value);toast('コピーしました。Codexのチャットに貼り付けてください。')}
-      catch{el.select();toast('依頼文を選択しました。コピーしてCodexに貼り付けてください。')}
+      try{await navigator.clipboard.writeText(el.value);toast('コピーしました。CodexかClaude Codeのチャットに貼り付けてください。')}
+      catch{el.select();toast('依頼文を選択しました。コピーして、CodexかClaude Codeに貼り付けてください。')}
       return
     }
     case 'accepted':

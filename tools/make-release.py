@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = 'Outfit-Atelier'
 # Exact relative paths are deliberate. Never archive the working directory.
 FILES = [
-    '.gitattributes', '.gitignore', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.en.md', 'atelier.mjs',
+    '.gitattributes', '.gitignore', 'AGENTS.md', 'CLAUDE.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.en.md', 'atelier.mjs',
     'studio/blender.mjs', 'studio/body.py', 'studio/morphs.py', 'studio/check.mjs', 'studio/files.mjs',
     'studio/http.mjs', 'studio/library.mjs', 'studio/bundle.mjs', 'studio/portable.mjs', 'bodies/README.md',
     'bodies/female/README.md', 'bodies/male/README.md',

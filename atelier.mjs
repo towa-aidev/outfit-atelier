@@ -11,7 +11,7 @@ import {catalog, registration, setBaseVersion, addBase} from './studio/bundle.mj
 
 const [action='start', ...args]=process.argv.slice(2)
 const output=value=>console.log(typeof value==='string'?value:JSON.stringify(value,null,2))
-const help=`Outfit Atelier  ·  Codexから使う操作
+const help=`Outfit Atelier  ·  Codex・Claude Codeから使う操作
   node atelier.mjs start | status | stop
   node atelier.mjs list | demo | bases
   node atelier.mjs add-base --name 表示名 --model ファイル   素体一覧に保存

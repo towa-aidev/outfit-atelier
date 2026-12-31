@@ -66,7 +66,7 @@ node atelier.mjs register --name "楓" --base "長身タイプ"
 
 素体を差し替えるときは同じフォルダーの `LICENSE.txt` も、その素体の条件に書き換えてください。配布できることを確認したボディだけを置きます。作者名・外部パス・埋め込みテキストや画像など、モデル内部の情報はファイルに残ります。共通の利用条件は `bodies/LICENSE.txt` に、種類ごとの条件はそのモデルと同じフォルダーの `LICENSE.txt` に入れられます。
 
-プロジェクト直下で、まだ存在しない出力先を指定します。Codexに「bodies のボディを同梱して配布用ZIPを作って」と伝えても実行できます。
+プロジェクト直下で、まだ存在しない出力先を指定します。CodexかClaude Codeに「bodies のボディを同梱して配布用ZIPを作って」と伝えても実行できます。
 
 ```sh
 python tools/make-release.py --out-dir dist/with-body --with-body --extract

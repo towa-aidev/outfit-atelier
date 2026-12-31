@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 from mathutils import Matrix
 from atelier import (mm, SURFACES, evaluated, open_model, record, inventory, select_parts, visible_avatar, measure_file,
-                     fit_report, topology_report, relief_report, layers_report, append_group, group, fresh, save_draft, signature, image_info)
+                     fit_report, topology_report, relief_report, layers_report, append_group, keep_size, group, fresh, save_draft, signature, image_info)
 
 
 def command_line():
@@ -70,15 +70,24 @@ def garment_objects(args):
     if args.wardrobe and args.wardrobe.suffix.lower() in {'.fbx', '.glb', '.gltf'}:
         if args.garment_group:
             raise ValueError("Use a garment-only interchange file without --garment-group.")
-        prior = set(bpy.context.scene.objects)
+        prior = set(bpy.data.objects)
         path = args.wardrobe.resolve(strict=True)
-        if path.suffix.lower()=='.fbx':
-            status = bpy.ops.wm.fbx_import(filepath=str(path))
-        else:
-            status = bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
+        # The two importers treat the scene's unit scale differently. Let both work in metres, then convert once.
+        units = bpy.context.scene.unit_settings
+        own = units.system, units.scale_length
+        units.system, units.scale_length = 'METRIC', 1.
+        try:
+            if path.suffix.lower()=='.fbx':
+                status = bpy.ops.wm.fbx_import(filepath=str(path))
+            else:
+                status = bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
+        finally:
+            units.system, units.scale_length = own
         if 'FINISHED' not in status:
             raise RuntimeError(f"Could not import: {path}")
-        objects = [o for o in bpy.context.scene.objects if o not in prior]
+        new = set(bpy.data.objects)-prior
+        objects = [o for o in bpy.context.scene.objects if o in new]
+        keep_size(new, objects, 1000./mm())
     else:
         if not args.garment_group:
             raise ValueError("Specify the exact --garment-group for this scene or .blend.")

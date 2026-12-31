@@ -5,6 +5,7 @@ import json
 import re
 import bpy
 import numpy as np
+from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 
 SURFACES = {'MESH', 'CURVE', 'SURFACE', 'FONT'}
@@ -49,9 +50,9 @@ def open_model(path, *, embedded_only=False):
     return bpy.context.scene
 
 
-def mm():
+def mm(scene=None):
     # Unitless files use the usual 1 BU = 1 m convention. Preserve authored scale.
-    s = bpy.context.scene.unit_settings
+    s = (scene or bpy.context.scene).unit_settings
     return 1000.0 * (s.scale_length if s.system != 'NONE' else 1.0)
 
 
@@ -71,11 +72,56 @@ def add_group(name, parent=None):
     return coll
 
 
+def file_mm(path, name):
+    """Millimetres per unit in the .blend that holds this collection, or None if it has no scene to say so."""
+    with bpy.data.temp_data() as side:       # read apart, so that nothing in the open file is added or renamed
+        with side.libraries.load(str(path), link=False) as (src, dst):
+            dst.scenes = list(src.scenes)
+        rows = [(name in {c.name for c in s.collection.children_recursive}, mm(s)) for s in side.scenes]
+    found = {size for used, size in rows if used} or {size for _, size in rows}
+    if len(found) > 1:
+        raise ValueError(f"The scenes of {Path(path).name} have different unit scales: {sorted(found)} mm per unit. "
+                         f"Keep {name!r} in one scene.")
+    return found.pop() if found else None
+
+
+def keep_size(new, wear, factor):
+    """Give objects from a file with other units their real size back. Meshes stay as they are, only objects scale.
+    `new` is everything that came in, also a parent or bones outside the clothing. `wear` is measured afterwards."""
+    if abs(factor-1) < 1e-6:
+        return
+    def sizes():
+        bpy.context.view_layer.update()
+        found = {}
+        for o in wear:
+            if o.type in SURFACES and o.visible_get():
+                try:
+                    found[o.name] = evaluated(o)[0]
+                except NoSurfaceError:
+                    pass
+        return found
+    before = sizes()
+    # What is only shown through an instance takes the scale of its instancer.
+    shown = {m for o in new if o.instance_collection for m in o.instance_collection.all_objects}-set(wear)
+    for o in new:
+        if o.parent is None and o not in shown:
+            o.matrix_world = Matrix.Scale(factor, 4) @ o.matrix_basis
+            if o.animation_data:
+                o.update_tag(refresh={'TIME'})   # keys would put the old size back at the next frame, so let them do it now
+    after = sizes()
+    off = [n for n, p in before.items() if abs(after[n]-p*factor).max() > .01+1e-5*abs(p*factor).max()]
+    if off:
+        raise ValueError(f"These pieces could not be brought to their real size: {off[:10]}. Animation or a constraint holds "
+                         "them. Give both files the same Unit Scale first, or apply it in a copy.")
+    print(f"The unit scales differ. Clothing scaled by {factor:g} to keep its real size.", flush=True)
+
+
 def append_group(path, name, parent=None):
-    """Append a local editable collection. Do not select by name again after a conflict."""
+    """Append a local editable collection in its real size. Do not select by name again after a conflict."""
     p = Path(path).expanduser().resolve(strict=True)
     if p.suffix.lower() != '.blend':
         raise ValueError("Collection append requires a .blend file.")
+    prior = set(bpy.data.objects)
     with bpy.data.libraries.load(str(p), link=False) as (src, dst):
         if name not in src.collections:
             raise ValueError(f"No such collection in {p.name}: {name!r}")
@@ -85,6 +131,11 @@ def append_group(path, name, parent=None):
         raise ValueError(f"Could not append {name}")
     (parent or bpy.context.scene.collection).children.link(coll)
     bpy.context.view_layer.update()
+    source = file_mm(p, name)
+    if source is None:
+        print(f"{p.name} has no scene, so its unit scale is unknown. Taken as the one of this file.", flush=True)
+    else:
+        keep_size(set(bpy.data.objects)-prior, list(coll.all_objects), source/mm())
     return coll
 
 

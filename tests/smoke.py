@@ -68,6 +68,8 @@ def main():
     run(Path(__file__).resolve().with_name("tailoring.py"))
     print("Standing on heels, bending from there, and taking the clothing from a body with bones...", flush=True)
     run(Path(__file__).resolve().with_name("stance.py"))
+    print("Checking clothing from files with other unit scales...", flush=True)
+    run(Path(__file__).resolve().with_name("units.py"))
     if args.body:
         run("rig", str(args.body.resolve()), "--heel", "32", "--platform", "24", "--out", "heels.blend")
         print("Making every garment shape on the given body...", flush=True)

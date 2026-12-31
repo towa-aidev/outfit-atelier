@@ -98,6 +98,7 @@
 !/tests/smoke.py
 !/tests/tailoring.py
 !/tests/stance.py
+!/tests/units.py
 !/tests/garments.py
 !/tests/workflow.mjs
 !/tests/relief.py

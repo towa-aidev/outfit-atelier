@@ -38,7 +38,7 @@ class ReleaseTest(unittest.TestCase):
                 self.assertIn(b'](LICENSE)', base[readme])
             allowed = {line[2:] for line in base['.gitignore'].decode().splitlines()
                        if line.startswith('!/') and not line.endswith('/')}
-            body = {'bodies/female/'+f for f in ('BaseBody_female.blend', 'metadata.json', 'LICENSE.txt')}
+            body = {f'bodies/{s}/'+f for s in ('female', 'male') for f in (f'BaseBody_{s}.blend', 'metadata.json', 'LICENSE.txt')}
             self.assertEqual(allowed, set(base) | body)
             self.assertFalse(any(f.startswith(('atelier-data/', 'showcase/private/')) for f in base))
             self.assertEqual({f for f in base if f.startswith('bodies/')},
@@ -58,7 +58,7 @@ class ReleaseTest(unittest.TestCase):
             (copy / 'showcase/private/photo.webp').write_bytes(b'private')
             extras = {'bodies/female/BaseBody_female.gltf': b'{"asset":{"version":"2.0"},"nodes":[]}',
                       'bodies/LICENSE.txt': b'Common model terms',
-                      'bodies/female/LICENSE.txt': b'Slot-specific terms'}
+                      'bodies/female/LICENSE.txt': b'Slot-specific terms'}  # the clean ZIP holds no body, so the male slot stays empty
             for path, data in extras.items():
                 (copy / path).write_bytes(data)
             self.assertEqual(build(copy, 'standard'), base)

@@ -116,6 +116,26 @@ def check():
     refused('Sleeve (Hug) -> Figure skin', outfit.main, 'standalone', leaning, '--out', root/'leaning outfit.blend')
     assert not (root/'leaning outfit.blend').exists()
 
+    # A body may say itself how far a slider moves a joint. That slider is then not read off the skin, others still are.
+    atelier.open_model(flat)
+    ob, bones = bpy.data.objects['Figure skin'], bpy.data.objects['Figure bones']
+    for b in bones.data.bones:
+        b['made'] = [*b.head_local, *b.tail_local, *b.matrix_local.to_3x3().col[2]]
+    ob.shape_key_add(name='Basis', from_mix=False)
+    for name in ('Belly', 'Taller'):
+        key = ob.shape_key_add(name=name, from_mix=False)
+        for p in key.data:
+            p.co.z += .02 if name == 'Taller' else 0
+            p.co.y -= .03 if name == 'Belly' and p.co.y < 0 else 0
+    bones.data['joint_moves'] = json.dumps({'Belly': {'hand.L': [.01, 0, 0, .01, 0, 0]}})
+    before = {b.name: np.array(b.head_local) for b in bones.data.bones}
+    keys = ob.data.shape_keys.key_blocks
+    keys['Belly'].value, keys['Taller'].value = .5, 1.
+    rig.fit_bones(bones, ob)
+    moved = {b.name: np.array(b.head_local)-before[b.name] for b in bones.data.bones}
+    assert np.allclose(moved['hand.L'], (.005, 0, .02), atol=1e-4), moved['hand.L']
+    assert np.allclose(moved['spine'], (0, 0, .02), atol=1e-4), moved['spine']
+
     # Faults in the faces are named with their place, unless a reason is recorded.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'

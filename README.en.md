@@ -4,7 +4,7 @@
 
 A Codex project for making editable outfits in Blender. Register an avatar once, save body variants and keep the fitting history of each garment. The local studio has a Japanese interface. Codex can take your instructions in English.
 
-**One female body, below the neck, is included.** It has 27 shape sliders and bones down to the fingers. You can also register a model of your own, or try the studio with a mannequin and a dress that are made on the spot.
+**One female and one male body, both below the neck, are included.** They have shape sliders (27 for the female body, 32 for the male one) and bones down to the fingers. You can also register a model of your own, or try the studio with a mannequin and a dress that are made on the spot.
 
 ![The steps: register, set the shape, describe the outfit, Codex sews it, look and keep it](showcase/guide/flow.en.webp)
 
@@ -36,7 +36,7 @@ Use the bundled body or your own. Only this step differs. From step 2 on, both w
 
 #### A. Use the bundled body
 
-This is a female body below the neck. It is selected from the start, so just type a name and register.
+Both bodies end at the neck. The female one is selected from the start, so just type a name and register. For a male character pick **男性用素体**. Its sliders 筋肉量 (muscle) and 太り具合 (fat) go from slim to muscular to heavy.
 
 ![Registering with the bundled body. 1 type a name, 2 pick the female base, 3 press the register button](showcase/guide/1a-bundled.en.webp)
 
@@ -121,7 +121,7 @@ To bring your changes back, click **設定を保存** on the second computer. Us
 
 ## Checking clothes in motion
 
-The bundled female base has bones and weights. The pose check uses them, or the existing rig on a model of your own. Ask Codex to check the outfit in poses. It bends the body into 17 poses such as standing, walking, sitting and squatting, lists where the skin comes through and how far the cloth is stretched, and can write a Blender file that you scrub through on the timeline. An outfit with high heels is tested on raised heels. Cloth movement is not simulated. When you save a new shape in the studio, the joints move with it. See 骨の入った素体 in the [command guide](skills/outfit-atelier/references/run.md).
+The bundled bodies have bones and weights. The pose check uses them, or the existing rig on a model of your own. Ask Codex to check the outfit in poses. It bends the body into 17 poses such as standing, walking, sitting and squatting, lists where the skin comes through and how far the cloth is stretched, and can write a Blender file that you scrub through on the timeline. An outfit with high heels is tested on raised heels. Cloth movement is not simulated. When you save a new shape in the studio, the joints move with it. See 骨の入った素体 in the [command guide](skills/outfit-atelier/references/run.md).
 
 ## Files and limits
 
@@ -132,7 +132,7 @@ The bundled female base has bones and weights. The pose check uses them, or the 
 
 ## Replacing the bundled body
 
-`bodies/female/` holds the bundled base and `bodies/male/` is empty. Place up to one self-contained model in each of `bodies/female/` and `bodies/male/`, then reload the page. Only populated choices appear. Run `node atelier.mjs bases` to list them or `node atelier.mjs register --name Maple --base female` to select one. Keep filenames stable across updates. Use `BaseBody_female.blend` and `BaseBody_male.blend`. Run `node atelier.mjs set-base-version female V2` to record a version for internal tracking in `metadata.json`. Replacing a model with different contents automatically invalidates the previous version metadata. The previous single-file layout directly under `bodies/` still works on its own. Each new character gets its own copy. Replacing the master never changes earlier characters, saved shapes or garments. See [the bundling guide](bodies/README.md) in Japanese.
+`bodies/female/` and `bodies/male/` hold the bundled bodies. Place up to one self-contained model in each of `bodies/female/` and `bodies/male/`, then reload the page. Only populated choices appear. Run `node atelier.mjs bases` to list them or `node atelier.mjs register --name Maple --base female` to select one. Keep filenames stable across updates. Use `BaseBody_female.blend` and `BaseBody_male.blend`. Run `node atelier.mjs set-base-version female V2` to record a version for internal tracking in `metadata.json`. Replacing a model with different contents automatically invalidates the previous version metadata. The previous single-file layout directly under `bodies/` still works on its own. Each new character gets its own copy. Replacing the master never changes earlier characters, saved shapes or garments. See [the bundling guide](bodies/README.md) in Japanese.
 
 Run `python tools/make-release.py --out-dir dist/release --with-body` to include each populated folder, with standardized names such as `bodies/female/BaseBody_female.blend` and optional `LICENSE.txt` files alongside the models or in `bodies/`. Check that the file and its embedded assets are safe to redistribute. Omit `--with-body` to build a model-free template. Git tracks `bodies/female/BaseBody_female.blend`, so take care not to commit a private model put in its place. Both builds exclude personal projects in `atelier-data/`.
 
@@ -144,9 +144,9 @@ Run `python tests/release.py` to check the contents and licensing of both ZIP va
 
 The studio code, Blender scripts, tests, skill instructions, documentation, UI assets and [demo image](showcase/demo.webp) are available under the [MIT License](LICENSE). You may use, change, share and sell them. Keep the copyright and permission notices with copies or substantial portions. They come without any warranty.
 
-- The bundled female body is also under the MIT License. It started from a model generated with Tripo on a paid plan; its faces, sliders and bones were then made in Blender and with scripts. Its first shape and skin picture are AI-generated.
+- Both bundled bodies are also under the MIT License. They started from models generated with Tripo on a paid plan; their faces, sliders and bones were then made in Blender and with scripts. The first shapes and the skin pictures are AI-generated.
 - **Outfits you make with Outfit Atelier are yours to use freely, commercially too. No credit is needed.** Terms of reference pictures, and of bodies or materials you add yourself, still apply.
-- When you share the dressed version (`wear.blend`) with the bundled body in it, include the notice in `bodies/female/LICENSE.txt`.
+- When you share the dressed version (`wear.blend`) with the bundled body in it, include its notice: `bodies/female/LICENSE.txt` or `bodies/male/LICENSE.txt`.
 - Models, textures and drawings you add and your private project data are outside this license.
 - Exported standalone HTML contains the viewer's code and the full MIT license, along with the model's geometry and deformation data. Check the model's redistribution terms before sharing it.
 - See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for work used as a reference and for software you install separately.

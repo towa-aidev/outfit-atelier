@@ -7,8 +7,12 @@ A shape key moves the skin but not the bones. Every joint therefore remembers wh
 (bone property "made"), and takes the movement of the skin around it. Bones without that property are left alone,
 so the rig of any other avatar is not touched. Pictures, weights and poses stay as they are.
 
+A body can also say itself how far each slider moves each joint: the bone data keep a JSON text "joint_moves",
+{shape key: {bone: [head x, y, z, tail x, y, z]}} in metres at value 1. Only the other keys are then read off the skin.
+
 --heel only turns the bones foot and toes and lifts the rig. The mesh and its shape keys are not changed."""
 import argparse
+import json
 import math
 from pathlib import Path
 import sys
@@ -28,8 +32,8 @@ def coords(points):
     return a.reshape(-1, 3).astype(float)
 
 
-def shape(ob):
-    """The body as made and with its sliders, both without bones and modifiers."""
+def shape(ob, known=()):
+    """The body as made and with its sliders, both without bones and modifiers. `known` sliders are left out."""
     keys = ob.data.shape_keys
     made = coords(keys.reference_key.data) if keys else coords(ob.data.vertices)
     if not keys:
@@ -37,7 +41,7 @@ def shape(ob):
     now = made.copy()
     parts = {k.name: coords(k.data) for k in keys.key_blocks if not k.mute and abs(k.value) > 1e-7}
     for k in keys.key_blocks:
-        if k.name not in parts or k == keys.reference_key:
+        if k.name not in parts or k == keys.reference_key or k.name in known:
             continue
         step = parts[k.name]-coords(k.relative_key.data)
         if k.vertex_group and k.vertex_group in ob.vertex_groups:
@@ -104,8 +108,17 @@ def fit_bones(rig, body=None):
     body = body or body_of(rig)
     if body is None:
         return None
-    made, now = shape(body)
+    bpy.context.view_layer.update()       # linked sliders get their values here
+    table = json.loads(rig.data.get('joint_moves', '{}'))
+    made, now = shape(body, table)
     moved = now-made
+    keys = body.data.shape_keys
+    told = {}
+    for k in keys.key_blocks if keys else ():
+        if k.name in table and not k.mute and abs(k.value) > 1e-7:
+            for name, step in table[k.name].items():
+                told[name] = told.get(name, 0.)+k.value*np.array(step, float).reshape(2, 3)
+    none = np.zeros((2, 3))
     bust = [g.name for g in body.vertex_groups if g.name in list(rig.data.get('not_for_joints', []))]
     able = weights(body, bust).max(1) <= 0 if bust else np.ones(len(made), bool)
     places = {}
@@ -115,11 +128,12 @@ def fit_bones(rig, body=None):
             by = b.get('goes_with')                              # a pole goes with the joint it belongs to
             if by:
                 j = np.array(rig.data.bones[by]['made'], float).reshape(3, 3)
-                step = carried(j[0], j[1]-j[0], made, moved, able)
+                step = carried(j[0], j[1]-j[0], made, moved, able)+told.get(by, none)[0]
                 places[b.name] = (old[0]+step, old[1]+step, old)
             else:
                 way = old[1]-old[0]
-                places[b.name] = (old[0]+carried(old[0], way, made, moved, able), old[1]+carried(old[1], way, made, moved, able), old)
+                head, tail = (old[i]+carried(old[i], way, made, moved, able)+told.get(b.name, none)[i] for i in (0, 1))
+                places[b.name] = (head, tail, old)
     # the end of one bone and the start of the next stay one point
     most = 0.
     view = bpy.context.view_layer

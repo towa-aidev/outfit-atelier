@@ -1,12 +1,12 @@
 # ほかの人の作った物 / Third-party notices
 
-このリポジトリに、ほかの人のプログラム・書体・画像・3Dモデルのファイルは入っていません。同梱の女性用素体は、有料プランの [Tripo](https://www.tripo3d.ai/) で生成したモデルから作った物です（`bodies/female/README.md`）。画面の書体は、使うPCに入っているものを名前で指定しています。
-No third-party program, font, image or 3D model file is included. The bundled female body was made from a model generated with Tripo on a paid plan. The pages name fonts that are already installed on the computer.
+このリポジトリに、ほかの人のプログラム・書体・画像・3Dモデルのファイルは入っていません。同梱の素体は、どちらも有料プランの [Tripo](https://www.tripo3d.ai/) で生成したモデルから作った物です（`bodies/female/README.md`、`bodies/male/README.md`）。画面の書体は、使うPCに入っているものを名前で指定しています。
+No third-party program, font, image or 3D model file is included. Both bundled bodies were made from models generated with Tripo on a paid plan. The pages name fonts that are already installed on the computer.
 
 ## 手本にした物 / Used as a reference
 
-- **[na-bey/gait-motion](https://github.com/na-bey/gait-motion) 0.1.0**（MIT）：`skills/outfit-atelier/scripts/bend.py` の姿勢 `trot`（小走り）の角度は、この作品の走り方（1周の長さ、ひじの曲げ、かかとの跳ね上げ）を手本にした動きから、1コマを読み取った値です。同梱の女性用素体のアクション「小走り」と「ポーズ確認」の小走りも、同じ動きです。
-  The angles of the `trot` pose, and the trot stored in the bundled female body, come from a motion that follows the run of this project.
+- **[na-bey/gait-motion](https://github.com/na-bey/gait-motion) 0.1.0**（MIT）：`skills/outfit-atelier/scripts/bend.py` の姿勢 `trot`（小走り）の角度は、この作品の走り方（1周の長さ、ひじの曲げ、かかとの跳ね上げ）を手本にした動きから、1コマを読み取った値です。同梱の女性用素体のアクション「小走り」と、女性用・男性用素体の「ポーズ確認」の小走りも、同じ動きです。
+  The angles of the `trot` pose, the trot stored in the bundled female body, and the trot pose stored in both bundled bodies come from a motion that follows the run of this project.
 
 ```text
 MIT License
